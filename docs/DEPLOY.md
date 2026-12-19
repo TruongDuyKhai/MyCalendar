@@ -11,31 +11,47 @@ Cách chạy: **một tiến trình Node** phục vụ cả API, web (đã build
    - Repo công khai: Repo URL là `https://github.com/TruongDuyKhai/MyCalendar.git`, không cần key.
 2. Trỏ domain (ví dụ `lich.example.com`) về IP của node VPS bằng bản ghi A.
 3. VPS cần Node **24** (panel cho chọn phiên bản Node riêng cho từng project).
-4. Một **kênh Discord riêng tư** để nhận bản sao lưu, kèm webhook của kênh: Sửa kênh → Tích hợp → Webhook → Tạo → Sao chép URL. (Nếu panel tạo sẵn kênh backup cho project ở mục "Log & backup channels" thì dùng luôn, panel tự điền `WEBHOOK_BACKUP`.) Kênh này nhận cả file `.env` (có token bot, mật khẩu đã hash), nên chỉ mình bạn được xem.
+4. Một **kênh Discord riêng tư** để nhận bản sao lưu, kèm webhook của kênh: Sửa kênh → Tích hợp → Webhook → Tạo → Sao chép URL. Dùng chính webhook đang đặt ở máy cá nhân: bước 4 cần đúng webhook đó để đọc tin sao lưu từ máy. (Mục "Log & backup channels" của panel chỉ có ở Customer project, không dùng cho dự án cá nhân.) Kênh này nhận cả file `.env` (có token bot, mật khẩu đã hash), nên chỉ mình bạn được xem.
 
 ## 1. Tạo project trên panel
 
-Projects → Create → Type **Website**, mode **API only (PM2 + nginx proxy)**:
+**Projects → New project**:
 
-| Trường          | Giá trị                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| Repo URL        | xem bước 0.1 (khác nhau giữa repo riêng tư và công khai)                                      |
-| Branch          | `main`                                                                                        |
-| Install command | `npm install --include=dev` (bắt buộc `--include=dev`: cần Vite để build web)                 |
-| Build command   | `npm run build`                                                                               |
-| Start command   | `npm start`                                                                                   |
-| API port        | một cổng trống, ví dụ `4310`: cổng app lắng nghe trên 127.0.0.1, phải trùng `PORT` trong .env |
-| Port            | để trống (panel tự gán; cổng nginx cho truy cập IP:port, không dùng tới)                      |
-| Memory          | `300M`                                                                                        |
+| Trường                     | Giá trị                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| Project Type               | **Website**                                                                  |
+| Website mode               | **API only (PM2 + nginx proxy)**                                             |
+| Source Type                | **Git repository**                                                           |
+| Node (VPS)                 | node mà domain trỏ về (bước 0.2)                                             |
+| Client / Owner ID          | ID Discord của bạn                                                           |
+| Project ID                 | `mycalendar`                                                                 |
+| Display Name               | `MyCalendar`                                                                 |
+| Customer project           | **tắt** (dự án cá nhân)                                                      |
+| Git repository             | **Paste a URL**, URL ở bước 0.1                                              |
+| Branch                     | `main`                                                                       |
+| Install Command            | `CI=true npm ci --include=dev && npm run build` (giải thích bên dưới)        |
+| Public Port                | để trống (Auto-assign: cổng cho truy cập bằng IP:port, không dùng tới)       |
+| API Port (PM2)             | một cổng trống, ví dụ `4310`: cổng app lắng nghe, phải trùng `PORT` ở bước 2 |
+| Build Command              | `npm run build`                                                              |
+| Start Command (API Server) | `npm start`                                                                  |
+| Max Memory                 | `300M`                                                                       |
 
-Sau khi tạo, ở trang project:
+Vì sao Install Command như vậy (theo mã nguồn agent của panel):
+
+- Lệnh bắt đầu bằng `npm ` thì agent **xoá `node_modules` và `package-lock.json`** trước khi cài. Cài không có lockfile thì phiên bản thư viện có thể khác bản đã test, và `package-lock.json` bị tạo lại làm lần `git pull` sau có thể lỗi. Mở đầu bằng `CI=true` thì agent không xoá. `npm ci` cài đúng phiên bản trong lockfile và không sửa file nào của git.
+- `--include=dev`: cần Vite để build web.
+- `&& npm run build`: với loại API only, **Pull & update from Git** chỉ chạy `git pull` → Install Command → khởi động lại, **không chạy Build Command** (Build Command chỉ chạy lúc tạo project). Ghép build vào đây để mỗi lần cập nhật, web cũng được build lại.
+
+Sau khi tạo, ở tab **Manage** của project:
 
 1. **Node version** → chọn bản 24.x mới nhất → lưu.
-2. Cài lại dependencies (Reinstall / Rebuild) để `better-sqlite3` (module native) được cài đúng cho Node 24.
+2. **Pull & update from Git**: cài lại dependencies bằng Node 24 (`better-sqlite3` là module native, phải cài đúng phiên bản Node).
+
+Lần chạy đầu chưa có `.env` nên app dùng cấu hình mặc định (cổng 3000) và có thể báo lỗi nếu cổng đó bận. Điền `.env` ở bước 2 là hết.
 
 ## 2. File `.env` trên server
 
-Mở trình sửa `.env` của project trên panel, điền (xem giải thích từng biến ở `.env.example`):
+Tab **Environment** của project, điền (giải thích từng biến ở `.env.example`):
 
 ```
 NODE_ENV=production
@@ -45,27 +61,30 @@ LOG_LEVEL=info
 APP_TIMEZONE=Asia/Ho_Chi_Minh
 DATABASE_PATH=data/mycelendar.db
 
-WEBHOOK_BACKUP=<URL webhook của kênh sao lưu>
+WEBHOOK_BACKUP=<đúng webhook đang dùng ở máy cá nhân>
 BACKUP_INTERVAL_HOURS=1
 
 WEB_PASSWORD_HASH=<chép từ .env trên máy bạn, hoặc tạo mới bằng npm run hash-password>
 SESSION_TTL_DAYS=30
 COOKIE_SECURE=true
 
-DISCORD_TOKEN=<token bot>
+DISCORD_TOKEN=
 DISCORD_CLIENT_ID=<application id>
 DISCORD_OWNER_ID=<id Discord của bạn>
 DISCORD_GUILD_ID=
 ```
 
-- `PORT` phải trùng **API port** ở bước 1 (panel không truyền PORT vào tiến trình, app đọc từ `.env`).
+- `PORT` phải trùng **API Port (PM2)** ở bước 1: panel không truyền PORT vào tiến trình, app đọc từ `.env`.
 - `HOST=127.0.0.1`: app chỉ nhận kết nối từ nginx trên cùng máy, không lộ ra Internet.
+- `DISCORD_TOKEN` **để trống** tới bước 5: máy cá nhân vẫn đang chạy bot, hai nơi cùng chạy sẽ nhắc trùng.
 
-Bấm Restart sau khi sửa `.env`.
+Tab **Manage** → **Restart instance** sau mỗi lần sửa `.env`.
 
 ## 3. Domain + HTTPS
 
-Trang project → Domain: thêm domain, bật SSL. Thêm vào phần cấu hình nginx tuỳ chỉnh của site (Edit config):
+Tab **Manage** → thẻ **Website** → **Add custom domain + SSL** → điền Domain và email Let's Encrypt → **Save & issue SSL**.
+
+Sau đó thẻ **Custom nginx config** hiện ra. Thêm dòng sau rồi lưu (nginx tự reload):
 
 ```
 client_max_body_size 12m;
@@ -73,37 +92,39 @@ client_max_body_size 12m;
 
 Mặc định nginx chỉ nhận request tối đa 1 MB, nên nhập file .ics lớn hơn sẽ bị từ chối (lỗi 413).
 
-Từ giờ chỉ mở web bằng `https://<domain>`. Vì `COOKIE_SECURE=true`, mở bằng `http://` hoặc `IP:port` sẽ không đăng nhập được.
+Từ giờ chỉ mở web bằng `https://<domain>`. Vì `COOKIE_SECURE=true`, mở bằng `http://` hoặc `IP:port` sẽ không đăng nhập được. Thử: `https://<domain>/api/system/health` trả `{"status":"ok",…}`, đăng nhập được.
 
 ## 4. Chuyển dữ liệu từ máy đang chạy
 
-Dùng chính cơ chế sao lưu / khôi phục (xem mục cuối):
+Làm liền một mạch, để không có thay đổi nào bị bỏ sót:
 
-1. Chép dòng `WEBHOOK_BACKUP=…` của server sang `.env` trên máy hiện tại, khởi động lại `npm run dev`.
-2. Trên máy hiện tại (web `localhost`): **Dữ liệu → Sao lưu ngay**. Một tin nhắn backup xuất hiện trong kênh.
-3. Trên web mới (`https://<domain>`): **Dữ liệu** → bản vừa gửi hiện trong danh sách (cùng webhook) → **Khôi phục…** → **không** tick "Khôi phục cả .env" (`.env` của máy cá nhân là cấu hình dev) → **Thay dữ liệu bằng bản này** → **Khởi động lại ngay** (có nút này vì app chạy dưới pm2). Bản không có trong danh sách thì dán link tin nhắn (chuột phải tin nhắn → Copy Message Link) vào ô bên dưới.
-4. Đăng nhập lại nếu bị hỏi (phiên đăng nhập nằm trong dữ liệu vừa khôi phục).
-5. Xoá `WEBHOOK_BACKUP` khỏi `.env` trên máy cá nhân, để máy đó không gửi bản sao lưu vào cùng kênh nữa.
+1. Máy cá nhân (web `localhost`): **Dữ liệu → Sao lưu ngay**. Trong kênh sao lưu trên Discord, chuột phải tin backup mới nhất → **Copy Message Link**.
+2. Dừng `npm run dev` trên máy cá nhân (Ctrl+C). Từ giờ không sửa dữ liệu ở máy cá nhân nữa.
+3. Web mới (`https://<domain>`): **Dữ liệu** → dán link vào ô "Khôi phục từ link tin nhắn backup" → **không** tick "Khôi phục cả .env" (`.env` của máy cá nhân là cấu hình dev) → **Kiểm tra & chuẩn bị** → **Khởi động lại ngay** (có nút này vì app chạy dưới pm2).
+   - Danh sách bản sao lưu trên VPS trống là bình thường: danh sách lưu riêng ở từng server (`data/backup-index.json`), nên dùng link.
+4. Đăng nhập lại (phiên đăng nhập nằm trong dữ liệu vừa khôi phục), kiểm tra lịch, ghi chú, việc cần làm đã đủ.
 
-## 5. Chỉ chạy bot ở MỘT nơi
+## 5. Bật bot trên VPS (chỉ chạy bot ở MỘT nơi)
 
-**Quan trọng.** Cùng một `DISCORD_TOKEN` chạy ở hai nơi sẽ gây hai hậu quả: cả hai bot cùng nhận lệnh, và nhắc lịch bị gửi hai lần (mỗi nơi có database và scheduler riêng). Sau khi VPS chạy ổn:
+Cùng một `DISCORD_TOKEN` chạy ở hai nơi thì cả hai bot cùng nhận lệnh, và nhắc lịch bị gửi hai lần (mỗi nơi có database và scheduler riêng).
 
-- Trên máy cá nhân, để trống `DISCORD_TOKEN` trong `.env` (web localhost vẫn chạy để thử), hoặc tạo một bot Discord khác chỉ để phát triển.
-- Lệnh slash đã đăng ký global nên **không cần** đăng ký lại. Chỉ chạy `npm run discord:register` khi thêm/đổi lệnh, và chạy ở một nơi là đủ.
+1. Máy cá nhân: trong `.env`, để trống `DISCORD_TOKEN` và xoá `WEBHOOK_BACKUP`, **trước khi** chạy lại `npm run dev` (web localhost vẫn dùng để thử được).
+2. VPS: tab **Environment** → điền `DISCORD_TOKEN` → **Restart instance**.
+
+Lệnh slash đã đăng ký global nên **không cần** đăng ký lại. Chỉ chạy `npm run discord:register` khi thêm/đổi lệnh, và chạy ở một nơi là đủ.
 
 ## 6. Kiểm tra sau khi triển khai
 
-- `https://<domain>/api/system/health` trả `{"status":"ok",…}`.
-- Đăng nhập web. Trang **Tổng quan** phải cho thấy Discord "đã kết nối".
-- Log khởi động có dòng "Hẹn giờ sao lưu: lần đầu sau 1 phút…". Một phút sau, kênh sao lưu nhận tin nhắn đầu tiên, và trang **Dữ liệu** ghi "Lần gần nhất … ✓".
+- Trang **Tổng quan** cho thấy Discord "đã kết nối". Gõ `/today` trong Discord.
+- Tab **Logs** có dòng "Hẹn giờ sao lưu: lần đầu sau 1 phút…". Một phút sau, kênh sao lưu nhận tin nhắn mới, và trang **Dữ liệu** ghi "Lần gần nhất … ✓".
+- Tạo một sự kiện thử có nhắc sau vài phút, kiểm tra DM đến đúng giờ, rồi xoá sự kiện.
 - Đăng ký lịch: **Dữ liệu → Tạo link đăng ký** → chép link → Google Calendar (máy tính) → Thêm lịch → Từ URL.
 
 ## 7. Cập nhật phiên bản mới
 
 1. Nên **Sao lưu ngay** trước khi cập nhật.
-2. Push code lên repo → trên panel: Pull / Rebuild & Restart (cài dependencies → build web → khởi động lại).
-3. Migration database tự chạy khi khởi động. Server đọc `apps/web/dist` lúc khởi động, nên luôn build xong mới restart (Rebuild & Restart của panel làm đúng thứ tự này).
+2. Push code lên GitHub → panel: tab **Manage** → **Pull & update from Git** (`git pull` → Install Command: cài + build web → khởi động lại).
+3. Migration database tự chạy khi khởi động.
 
 ## Sao lưu & khôi phục
 
@@ -135,15 +156,17 @@ Các file `*.bak-*` không tự xoá: kiểm tra dữ liệu ổn rồi tự xo�
 
 ## Sự cố thường gặp
 
-| Hiện tượng                                               | Nguyên nhân / cách xử lý                                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `better-sqlite3 … compiled against a different Node.js`  | Dependencies cài bằng Node khác: đặt Node 24 rồi cài lại (xoá `node_modules`).                    |
-| Build lỗi `vite: not found`                              | Install command thiếu `--include=dev`.                                                            |
-| 502 Bad Gateway                                          | App chưa chạy, hoặc `PORT` trong `.env` khác API port. Xem log của project trên panel.            |
-| Đăng nhập xong lại bị đưa về trang đăng nhập             | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`. |
-| Nhập .ics báo "File quá lớn: máy chủ web (nginx)"        | Thiếu `client_max_body_size` ở bước 3.                                                            |
-| Trang Dữ liệu: "Sao lưu thất bại: Webhook trả về 404"    | Webhook đã bị xoá: tạo webhook mới, sửa `WEBHOOK_BACKUP`, restart.                                |
-| "Webhook sao lưu không đọc được tin nhắn này"            | Tin do webhook khác gửi (webhook cũ, máy khác): khôi phục thủ công qua `restore/`.                |
-| Đặt file vào `restore/` rồi restart mà dữ liệu không đổi | Xem trang Dữ liệu hoặc log dòng `[backup]`: thiếu mảnh / checksum sai thì không khôi phục.        |
-| Nhắc lịch / bản tin Discord bị gửi 2 lần                 | Bot đang chạy ở 2 nơi (bước 5).                                                                   |
-| `Cấu hình .env không hợp lệ`                             | Log khởi động ghi rõ biến nào sai.                                                                |
+| Hiện tượng                                                                                         | Nguyên nhân / cách xử lý                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `better-sqlite3 … compiled against a different Node.js`                                            | Dependencies cài bằng Node khác: đặt Node 24 rồi **Pull & update from Git**.                                                                                         |
+| Build lỗi `vite: not found`                                                                        | Install Command thiếu `--include=dev`.                                                                                                                               |
+| `npm ci` báo thiếu `package-lock.json`, hoặc `git pull` báo "local changes … would be overwritten" | Install Command bắt đầu bằng `npm` nên agent đã xoá / tạo lại lockfile: sửa như bước 1, rồi ở tab **Terminal** chạy `git checkout -- package-lock.json` và Pull lại. |
+| Cập nhật xong mà web vẫn là bản cũ                                                                 | Install Command thiếu `&& npm run build` (bước 1).                                                                                                                   |
+| 502 Bad Gateway                                                                                    | App chưa chạy, hoặc `PORT` trong `.env` khác API Port (PM2). Xem tab **Logs**.                                                                                       |
+| Đăng nhập xong lại bị đưa về trang đăng nhập                                                       | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`.                                                                    |
+| Nhập .ics báo "File quá lớn: máy chủ web (nginx)"                                                  | Thiếu `client_max_body_size` ở bước 3.                                                                                                                               |
+| Trang Dữ liệu: "Sao lưu thất bại: Webhook trả về 404"                                              | Webhook đã bị xoá: tạo webhook mới, sửa `WEBHOOK_BACKUP`, restart.                                                                                                   |
+| "Webhook sao lưu không đọc được tin nhắn này"                                                      | Tin do webhook khác gửi (webhook cũ, máy khác): khôi phục thủ công qua `restore/`.                                                                                   |
+| Đặt file vào `restore/` rồi restart mà dữ liệu không đổi                                           | Xem trang Dữ liệu hoặc log dòng `[backup]`: thiếu mảnh / checksum sai thì không khôi phục.                                                                           |
+| Nhắc lịch / bản tin Discord bị gửi 2 lần                                                           | Bot đang chạy ở 2 nơi (bước 5).                                                                                                                                      |
+| `Cấu hình .env không hợp lệ`                                                                       | Log khởi động ghi rõ biến nào sai.                                                                                                                                   |

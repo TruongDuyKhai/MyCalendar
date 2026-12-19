@@ -16,6 +16,33 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.7.1] - 2026-12-19: Sửa hướng dẫn triển khai theo mã nguồn bot-panel
+
+Không đổi code. Viết lại `docs/DEPLOY.md` bước 1–7 sau khi đọc mã nguồn bot-panel (form tạo project, agent cài đặt, luồng cập nhật).
+
+### Sửa
+
+- Bước 1: tên trường đúng như form "New project" của panel (Project Type, Website mode, Source Type, Client / Owner ID, Project ID, Customer project: tắt, API Port (PM2), Max Memory…).
+- Install Command đổi thành `CI=true npm ci --include=dev && npm run build`:
+  - lệnh bắt đầu bằng `npm ` thì agent xoá `node_modules` + `package-lock.json` trước khi cài;
+  - "Pull & update from Git" của loại API only không chạy Build Command.
+- Bước 2: `DISCORD_TOKEN` để trống tới khi chuyển dữ liệu xong. `WEBHOOK_BACKUP` phải là webhook đang dùng ở máy cá nhân.
+- Bước 4: dán link tin nhắn backup (danh sách bản sao lưu lưu riêng ở từng server, trên VPS sẽ trống). Dừng `npm run dev` ở máy cá nhân trước khi khôi phục.
+- Bước 5 mới: bật bot trên VPS sau khi tắt bot ở máy cá nhân.
+- Bước 3, 6, 7 và bảng sự cố: tên nút / tab thật (Add custom domain + SSL, Custom nginx config, Environment, Logs, Restart instance, Pull & update from Git), thêm 2 sự cố về Install Command.
+- Bước 0.4: mục "Log & backup channels" chỉ có ở Customer project.
+
+### Đã kiểm chứng
+
+- `npm ci --dry-run`: lockfile khớp `package.json`.
+- Lockfile có sẵn gói native Linux (`@rolldown/binding-linux-x64-gnu`, `@esbuild/linux-x64`, `lightningcss-linux-x64-gnu`, `@tailwindcss/oxide-linux-x64-gnu`).
+
+### Chưa làm / Lưu ý
+
+- Chưa chạy thật trên panel: các bước đối chiếu theo mã nguồn, không phải giao diện đang chạy.
+
+---
+
 ## [0.7.1] - 2026-12-19: Khởi tạo git, đưa code lên GitHub
 
 Không đổi code. Project thành repo git, nhánh `main`, remote `https://github.com/TruongDuyKhai/MyCalendar.git`.
