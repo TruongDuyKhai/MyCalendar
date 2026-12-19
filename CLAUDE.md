@@ -39,7 +39,7 @@ npm run build && npm start   # chạy production (server phục vụ luôn web)
 - Gửi thông báo cho chủ sở hữu chỉ qua `ctx.notifier`, không gọi Discord trực tiếp từ service/job.
 - Import nội bộ không có đuôi file (moduleResolution `Bundler`, chạy bằng `tsx`).
 - Dùng `import type` cho import chỉ có kiểu (bật `verbatimModuleSyntax`).
-- Không commit `.env`, `data/`.
+- Không commit `.env`, `data/`, `package-lock.json` (agent của bot-panel xoá lockfile trước mỗi lần cài, xem `docs/DEPLOY.md`).
 
 ## Lưu ý môi trường (Windows 11, Node 24, npm 11)
 

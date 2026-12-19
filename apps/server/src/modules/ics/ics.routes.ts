@@ -5,7 +5,6 @@ import type { AppContext } from '../../context';
 import type { HonoEnv } from '../../http/types';
 import { readJson } from '../../http/validate';
 import { badRequest } from '../../lib/errors';
-import { todayWallDate } from '../../lib/time';
 
 const CALENDAR_HEADERS = { 'content-type': 'text/calendar; charset=utf-8' } as const;
 
@@ -21,10 +20,9 @@ export function icsRoutes(ctx: AppContext) {
 
   /** Tải toàn bộ lịch dạng file .ics. */
   r.get('/export', (c) => {
-    const date = todayWallDate(ctx.env.timezone).replaceAll('-', '');
     return c.body(svc.exportCalendar(), 200, {
       ...CALENDAR_HEADERS,
-      'content-disposition': `attachment; filename="mycelendar-${date}.ics"`,
+      'content-disposition': `attachment; filename="${svc.exportFileName()}"`,
       'cache-control': 'no-store',
     });
   });

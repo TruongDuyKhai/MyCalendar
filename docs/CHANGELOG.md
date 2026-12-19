@@ -16,6 +16,56 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.7.1] - 2026-12-19: Không commit package-lock.json, panel cài bằng npm install
+
+Theo yêu cầu chủ dự án: dùng `npm install` như bình thường trên panel. Kèm sửa một test phụ thuộc ngày thật.
+
+### Sửa
+
+- `.gitignore`: thêm `package-lock.json`; bỏ file khỏi git (`git rm --cached`), bản trên máy vẫn giữ để dev.
+- `docs/DEPLOY.md`:
+  - Install Command: `npm install --include=dev && npm run build` (Build Command vẫn để trống).
+  - Giải thích lại, và sửa 2 dòng trong bảng sự cố về lockfile.
+- `CLAUDE.md`: thêm `package-lock.json` vào danh sách không commit.
+- Tên file tải về `mycelendar-YYYYMMDD.ics`: chuyển từ route vào `ics.service` (`exportFileName()`), dùng đồng hồ `now` của service thay vì ngày thật. Trước đó test `ics.routes.test.ts` chỉ pass đúng ngày 18/12 (cố định ngày trong test). Ngoài production kết quả không đổi.
+
+### Quyết định kỹ thuật
+
+- Agent của panel xoá `package-lock.json` trước mỗi lệnh cài bắt đầu bằng `npm `.
+  - Nếu lockfile được commit, bản tạo lại trên server sẽ lệch git, và `git pull` lỗi khi cập nhật có đổi thư viện.
+  - Không commit thì không còn xung đột.
+- Đánh đổi: mỗi lần cài, server tính lại phiên bản thư viện theo `package.json`, nên có thể khác máy dev.
+
+### Đã kiểm chứng
+
+- Chép đúng các file sẽ commit (không có lockfile) sang thư mục tạm, chạy Install Command của panel với `NODE_ENV=production`.
+  - `npm install --include=dev` + `npm run build`: thành công trong 103 giây.
+  - 27 gói ra phiên bản mới hơn máy dev, ví dụ `typescript` 7.0.2 → 7.1.2, `croner` 11.1.0 → 11.2.0, `@tanstack/react-query` 5.108.7 → 5.108.9, `ws` 8.23.3 → 8.23.4.
+  - Typecheck sạch. `npm test`: 463 test pass sau khi sửa test ngày.
+- Máy dev: `npm run check` pass (176 + 245 + 42).
+
+---
+
+## [0.7.1] - 2026-12-19: Sửa lỗi hướng dẫn triển khai: Build Command để trống
+
+Không đổi code. Lần tạo project đầu tiên trên panel lỗi `sh: 1: vite: not found` khi chạy Build Command `npm run build`.
+
+### Sửa
+
+- `docs/DEPLOY.md` bước 1: Build Command **để trống**, thêm giải thích, thêm lưu ý điền Install Command sau khi chọn Website mode. Sửa dòng `vite: not found` trong bảng sự cố.
+
+### Quyết định kỹ thuật
+
+- Nguyên nhân (đọc `server/routes/bots.js` của panel): lúc tạo project, Build Command được chạy qua `executor.installDeps`, giống Install Command. Agent thấy lệnh bắt đầu bằng `npm ` nên xoá `node_modules` + `package-lock.json` trước khi chạy, làm mất Vite vừa cài.
+- Build Command trống thì panel bỏ qua bước build. Install Command `CI=true npm ci --include=dev && npm run build` đã tự build, cả lúc tạo lẫn lúc "Pull & update from Git".
+- Form của panel đặt lại Install Command về `npm install --omit=dev` mỗi khi đổi Website mode.
+
+### Chưa làm / Lưu ý
+
+- Lần tạo lỗi, panel tự xoá thư mục project, nên chỉ cần tạo lại.
+
+---
+
 ## [0.7.1] - 2026-12-19: Sửa hướng dẫn triển khai theo mã nguồn bot-panel
 
 Không đổi code. Viết lại `docs/DEPLOY.md` bước 1–7 sau khi đọc mã nguồn bot-panel (form tạo project, agent cài đặt, luồng cập nhật).

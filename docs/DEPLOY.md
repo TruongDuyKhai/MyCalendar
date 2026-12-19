@@ -6,7 +6,7 @@ Cách chạy: **một tiến trình Node** phục vụ cả API, web (đã build
 
 ## 0. Chuẩn bị
 
-1. Code nằm ở repo GitHub `TruongDuyKhai/MyCalendar`, nhánh `main`. `.env`, `data/`, `restore/`, `backup-tmp/`, `*.bak-*` đã nằm trong `.gitignore`, không bao giờ commit những thứ này.
+1. Code nằm ở repo GitHub `TruongDuyKhai/MyCalendar`, nhánh `main`. `.env`, `data/`, `restore/`, `backup-tmp/`, `*.bak-*` và `package-lock.json` đã nằm trong `.gitignore`, không bao giờ commit những thứ này.
    - Repo **riêng tư** (nên dùng): trên panel vào trang **GitHub Keys** → tạo key (ví dụ tên `mycalendar`) → chép public key. Trên GitHub: repo → Settings → Deploy keys → Add deploy key (chỉ đọc, không tick "Allow write access"). Repo URL ở bước 1 là `git@github.com-mycalendar:TruongDuyKhai/MyCalendar.git`: panel tự thêm alias `github.com-<tên key>` vào `~/.ssh/config`.
    - Repo công khai: Repo URL là `https://github.com/TruongDuyKhai/MyCalendar.git`, không cần key.
 2. Trỏ domain (ví dụ `lich.example.com`) về IP của node VPS bằng bản ghi A.
@@ -17,30 +17,32 @@ Cách chạy: **một tiến trình Node** phục vụ cả API, web (đã build
 
 **Projects → New project**:
 
-| Trường                     | Giá trị                                                                      |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| Project Type               | **Website**                                                                  |
-| Website mode               | **API only (PM2 + nginx proxy)**                                             |
-| Source Type                | **Git repository**                                                           |
-| Node (VPS)                 | node mà domain trỏ về (bước 0.2)                                             |
-| Client / Owner ID          | ID Discord của bạn                                                           |
-| Project ID                 | `mycalendar`                                                                 |
-| Display Name               | `MyCalendar`                                                                 |
-| Customer project           | **tắt** (dự án cá nhân)                                                      |
-| Git repository             | **Paste a URL**, URL ở bước 0.1                                              |
-| Branch                     | `main`                                                                       |
-| Install Command            | `CI=true npm ci --include=dev && npm run build` (giải thích bên dưới)        |
-| Public Port                | để trống (Auto-assign: cổng cho truy cập bằng IP:port, không dùng tới)       |
-| API Port (PM2)             | một cổng trống, ví dụ `4310`: cổng app lắng nghe, phải trùng `PORT` ở bước 2 |
-| Build Command              | `npm run build`                                                              |
-| Start Command (API Server) | `npm start`                                                                  |
-| Max Memory                 | `300M`                                                                       |
+| Trường                     | Giá trị                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| Project Type               | **Website**                                                                    |
+| Website mode               | **API only (PM2 + nginx proxy)**                                               |
+| Source Type                | **Git repository**                                                             |
+| Node (VPS)                 | node mà domain trỏ về (bước 0.2)                                               |
+| Client / Owner ID          | ID Discord của bạn                                                             |
+| Project ID                 | `mycalendar`                                                                   |
+| Display Name               | `MyCalendar`                                                                   |
+| Customer project           | **tắt** (dự án cá nhân)                                                        |
+| Git repository             | **Paste a URL**, URL ở bước 0.1                                                |
+| Branch                     | `main`                                                                         |
+| Install Command            | `npm install --include=dev && npm run build` (giải thích bên dưới)             |
+| Public Port                | để trống (Auto-assign: cổng cho truy cập bằng IP:port, không dùng tới)         |
+| API Port (PM2)             | một cổng trống, ví dụ `4310`: cổng app lắng nghe, phải trùng `PORT` ở bước 2   |
+| Build Command              | **để trống**: xoá giá trị `npm run build` panel điền sẵn (giải thích bên dưới) |
+| Start Command (API Server) | `npm start`                                                                    |
+| Max Memory                 | `300M`                                                                         |
 
-Vì sao Install Command như vậy (theo mã nguồn agent của panel):
+Vì sao Install Command và Build Command như vậy (theo mã nguồn panel):
 
-- Lệnh bắt đầu bằng `npm ` thì agent **xoá `node_modules` và `package-lock.json`** trước khi cài. Cài không có lockfile thì phiên bản thư viện có thể khác bản đã test, và `package-lock.json` bị tạo lại làm lần `git pull` sau có thể lỗi. Mở đầu bằng `CI=true` thì agent không xoá. `npm ci` cài đúng phiên bản trong lockfile và không sửa file nào của git.
+- Lệnh bắt đầu bằng `npm ` thì agent **xoá `node_modules` và `package-lock.json`** rồi cài mới. Vì vậy repo **không commit `package-lock.json`**: lockfile do server tự tạo không bị git theo dõi, nên `git pull` không bao giờ vướng. Đổi lại, mỗi lần cài, npm tính lại phiên bản thư viện theo `package.json` (có thể ra bản vá / bản nhỏ mới hơn máy bạn).
 - `--include=dev`: cần Vite để build web.
 - `&& npm run build`: với loại API only, **Pull & update from Git** chỉ chạy `git pull` → Install Command → khởi động lại, **không chạy Build Command** (Build Command chỉ chạy lúc tạo project). Ghép build vào đây để mỗi lần cập nhật, web cũng được build lại.
+- Build Command **phải để trống**: panel chạy Build Command bằng chính hàm cài đặt ở trên, nên `npm run build` (bắt đầu bằng `npm `) làm agent xoá `node_modules` vừa cài rồi mới build → lỗi `vite: not found`. Build đã nằm trong Install Command.
+- Chọn **Website mode** trước rồi mới điền Install Command: mỗi lần đổi mode, panel đặt lại Install Command về `npm install --omit=dev`.
 
 Sau khi tạo, ở tab **Manage** của project:
 
@@ -156,17 +158,18 @@ Các file `*.bak-*` không tự xoá: kiểm tra dữ liệu ổn rồi tự xo�
 
 ## Sự cố thường gặp
 
-| Hiện tượng                                                                                         | Nguyên nhân / cách xử lý                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `better-sqlite3 … compiled against a different Node.js`                                            | Dependencies cài bằng Node khác: đặt Node 24 rồi **Pull & update from Git**.                                                                                         |
-| Build lỗi `vite: not found`                                                                        | Install Command thiếu `--include=dev`.                                                                                                                               |
-| `npm ci` báo thiếu `package-lock.json`, hoặc `git pull` báo "local changes … would be overwritten" | Install Command bắt đầu bằng `npm` nên agent đã xoá / tạo lại lockfile: sửa như bước 1, rồi ở tab **Terminal** chạy `git checkout -- package-lock.json` và Pull lại. |
-| Cập nhật xong mà web vẫn là bản cũ                                                                 | Install Command thiếu `&& npm run build` (bước 1).                                                                                                                   |
-| 502 Bad Gateway                                                                                    | App chưa chạy, hoặc `PORT` trong `.env` khác API Port (PM2). Xem tab **Logs**.                                                                                       |
-| Đăng nhập xong lại bị đưa về trang đăng nhập                                                       | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`.                                                                    |
-| Nhập .ics báo "File quá lớn: máy chủ web (nginx)"                                                  | Thiếu `client_max_body_size` ở bước 3.                                                                                                                               |
-| Trang Dữ liệu: "Sao lưu thất bại: Webhook trả về 404"                                              | Webhook đã bị xoá: tạo webhook mới, sửa `WEBHOOK_BACKUP`, restart.                                                                                                   |
-| "Webhook sao lưu không đọc được tin nhắn này"                                                      | Tin do webhook khác gửi (webhook cũ, máy khác): khôi phục thủ công qua `restore/`.                                                                                   |
-| Đặt file vào `restore/` rồi restart mà dữ liệu không đổi                                           | Xem trang Dữ liệu hoặc log dòng `[backup]`: thiếu mảnh / checksum sai thì không khôi phục.                                                                           |
-| Nhắc lịch / bản tin Discord bị gửi 2 lần                                                           | Bot đang chạy ở 2 nơi (bước 5).                                                                                                                                      |
-| `Cấu hình .env không hợp lệ`                                                                       | Log khởi động ghi rõ biến nào sai.                                                                                                                                   |
+| Hiện tượng                                                                    | Nguyên nhân / cách xử lý                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `better-sqlite3 … compiled against a different Node.js`                       | Dependencies cài bằng Node khác: đặt Node 24 rồi **Pull & update from Git**.                                                                                                                                     |
+| Tạo project lỗi `vite: not found`                                             | Build Command chưa để trống (panel xoá `node_modules` trước khi chạy nó), hoặc Install Command thiếu `--include=dev` / bị đặt lại về `npm install --omit=dev` khi đổi Website mode. Tạo lại project theo bước 1. |
+| `git pull` báo "local changes … would be overwritten" với `package-lock.json` | Server còn bản lockfile cũ do git theo dõi (clone trước khi bỏ lockfile khỏi repo): ở tab **Terminal** chạy `git checkout -- package-lock.json` rồi Pull lại.                                                    |
+| Cài mới trên server lỗi do thư viện vừa ra bản mới                            | Phiên bản được tính lại mỗi lần cài. Báo lỗi để sửa `package.json` (khoá phiên bản thư viện đó).                                                                                                                 |
+| Cập nhật xong mà web vẫn là bản cũ                                            | Install Command thiếu `&& npm run build` (bước 1).                                                                                                                                                               |
+| 502 Bad Gateway                                                               | App chưa chạy, hoặc `PORT` trong `.env` khác API Port (PM2). Xem tab **Logs**.                                                                                                                                   |
+| Đăng nhập xong lại bị đưa về trang đăng nhập                                  | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`.                                                                                                                |
+| Nhập .ics báo "File quá lớn: máy chủ web (nginx)"                             | Thiếu `client_max_body_size` ở bước 3.                                                                                                                                                                           |
+| Trang Dữ liệu: "Sao lưu thất bại: Webhook trả về 404"                         | Webhook đã bị xoá: tạo webhook mới, sửa `WEBHOOK_BACKUP`, restart.                                                                                                                                               |
+| "Webhook sao lưu không đọc được tin nhắn này"                                 | Tin do webhook khác gửi (webhook cũ, máy khác): khôi phục thủ công qua `restore/`.                                                                                                                               |
+| Đặt file vào `restore/` rồi restart mà dữ liệu không đổi                      | Xem trang Dữ liệu hoặc log dòng `[backup]`: thiếu mảnh / checksum sai thì không khôi phục.                                                                                                                       |
+| Nhắc lịch / bản tin Discord bị gửi 2 lần                                      | Bot đang chạy ở 2 nơi (bước 5).                                                                                                                                                                                  |
+| `Cấu hình .env không hợp lệ`                                                  | Log khởi động ghi rõ biến nào sai.                                                                                                                                                                               |

@@ -12,6 +12,7 @@ import {
 import type { Db } from '../../db/client';
 import { badRequest, fromZodError } from '../../lib/errors';
 import type { Logger } from '../../lib/logger';
+import { todayWallDate } from '../../lib/time';
 import { APP_VERSION } from '../../lib/version';
 import type { EventsService } from '../events/events.service';
 import type { SettingsService } from '../settings/settings.service';
@@ -74,6 +75,11 @@ export function createIcsService(deps: IcsServiceDeps) {
   return {
     feed: feedDto,
     exportCalendar,
+
+    /** Tên file khi tải về: mycelendar-YYYYMMDD.ics theo ngày hôm nay (APP_TIMEZONE). */
+    exportFileName(): string {
+      return `mycelendar-${todayWallDate(tz, now().getTime()).replaceAll('-', '')}.ics`;
+    },
 
     /** Bật link đăng ký, hoặc đổi link (link cũ hết hiệu lực ngay). */
     enableFeed(): IcsFeedDto {

@@ -1,4 +1,6 @@
 node_modules/
+# Không commit lockfile: agent của bot-panel xoá package-lock.json trước mỗi lần cài (docs/DEPLOY.md)
+package-lock.json
 dist/
 data/
 *.db
