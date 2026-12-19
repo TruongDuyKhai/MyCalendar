@@ -1,0 +1,282 @@
+import {
+  DIGEST_KINDS,
+  DIGEST_LABELS,
+  WEATHER_LOCATIONS,
+  type AppSettings,
+  type DigestKind,
+  type DigestSettings,
+} from '@mc/shared';
+import { useState } from 'react';
+import { MarkdownView } from '../components/MarkdownView';
+import { Button, Card, ErrorBanner, Field, inputClass } from '../components/ui';
+import {
+  useDigestPreview,
+  useSendDigest,
+  useSettings,
+  useUpdateSettings,
+} from '../hooks/useSettings';
+import { useAppTimezone } from '../hooks/useSystemStatus';
+import { describeError } from '../lib/api';
+
+const CUSTOM = '__custom';
+
+const DIGEST_HINTS: Record<DigestKind, string> = {
+  morning:
+    'Lịch hôm nay, việc quá hạn / đến hạn, Hộp thư, thời tiết. Kèm nút "✓" để đánh dấu xong.',
+  evening: 'Việc đã xong / còn lại hôm nay, lịch và việc ngày mai, thời tiết ngày mai.',
+};
+
+export function SettingsPage() {
+  const settings = useSettings();
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-white">Cài đặt</h1>
+      {settings.isError ? (
+        <ErrorBanner>Không tải được cài đặt: {describeError(settings.error)}</ErrorBanner>
+      ) : !settings.data ? (
+        <p className="text-sm text-slate-400">Đang tải…</p>
+      ) : (
+        // Đổi key khi dữ liệu trên server đổi → form nhận giá trị mới.
+        <SettingsForm key={JSON.stringify(settings.data)} initial={settings.data} />
+      )}
+      <DigestPreview />
+    </div>
+  );
+}
+
+function SettingsForm(props: { initial: AppSettings }) {
+  const tz = useAppTimezone();
+  const [form, setForm] = useState(props.initial);
+  const update = useUpdateSettings();
+  const dirty = JSON.stringify(form) !== JSON.stringify(props.initial);
+
+  const setDigest = (key: 'morningDigest' | 'eveningDigest', patch: Partial<DigestSettings>) =>
+    setForm((f) => ({ ...f, [key]: { ...f[key], ...patch } }));
+  const setWeather = (patch: Partial<AppSettings['weather']>) =>
+    setForm((f) => ({ ...f, weather: { ...f.weather, ...patch } }));
+
+  const w = form.weather;
+  const preset = WEATHER_LOCATIONS.find(
+    (l) => l.name === w.locationName && l.latitude === w.latitude && l.longitude === w.longitude,
+  );
+  const [custom, setCustom] = useState(!preset);
+
+  return (
+    <form
+      className="space-y-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        update.mutate(form);
+      }}
+    >
+      <Card title="Bản tin qua Discord">
+        <p className="mb-4 text-sm text-slate-400">
+          Gửi DM mỗi ngày theo giờ dưới đây (múi giờ {tz}). Server tắt qua giờ gửi thì gửi bù khi
+          bật lại, trễ tối đa 3 giờ.
+        </p>
+        <div className="space-y-4">
+          {(
+            [
+              ['morningDigest', 'morning'],
+              ['eveningDigest', 'evening'],
+            ] as const
+          ).map(([key, kind]) => (
+            <div
+              key={key}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line px-4 py-3"
+            >
+              <label className="flex min-w-44 cursor-pointer items-center gap-2 text-sm font-medium text-slate-100">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-amber-500"
+                  checked={form[key].enabled}
+                  onChange={(e) => setDigest(key, { enabled: e.target.checked })}
+                />
+                {DIGEST_LABELS[kind]}
+              </label>
+              <input
+                type="time"
+                aria-label={`Giờ gửi ${DIGEST_LABELS[kind]}`}
+                className={`${inputClass} w-32`}
+                value={form[key].time}
+                disabled={!form[key].enabled}
+                required
+                onChange={(e) => setDigest(key, { time: e.target.value })}
+              />
+              <p className="w-full text-xs text-slate-500">{DIGEST_HINTS[kind]}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Thời tiết trong bản tin">
+        <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
+          <input
+            type="checkbox"
+            className="size-4 accent-amber-500"
+            checked={w.enabled}
+            onChange={(e) => setWeather({ enabled: e.target.checked })}
+          />
+          Thêm dự báo thời tiết (Open-Meteo, miễn phí)
+        </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Địa điểm" className="sm:col-span-3">
+            <select
+              className={inputClass}
+              disabled={!w.enabled}
+              value={custom ? CUSTOM : (preset?.name ?? CUSTOM)}
+              onChange={(e) => {
+                const found = WEATHER_LOCATIONS.find((l) => l.name === e.target.value);
+                setCustom(!found);
+                if (found) {
+                  setWeather({
+                    locationName: found.name,
+                    latitude: found.latitude,
+                    longitude: found.longitude,
+                  });
+                }
+              }}
+            >
+              {WEATHER_LOCATIONS.map((l) => (
+                <option key={l.name} value={l.name}>
+                  {l.name}
+                </option>
+              ))}
+              <option value={CUSTOM}>Tuỳ chỉnh (nhập toạ độ)…</option>
+            </select>
+          </Field>
+          {custom && (
+            <>
+              <Field label="Tên hiển thị">
+                <input
+                  className={inputClass}
+                  disabled={!w.enabled}
+                  value={w.locationName}
+                  maxLength={100}
+                  onChange={(e) => setWeather({ locationName: e.target.value })}
+                />
+              </Field>
+              <Field label="Vĩ độ">
+                <input
+                  type="number"
+                  step="any"
+                  min={-90}
+                  max={90}
+                  className={inputClass}
+                  disabled={!w.enabled}
+                  value={Number.isFinite(w.latitude) ? w.latitude : ''}
+                  onChange={(e) => setWeather({ latitude: e.target.valueAsNumber })}
+                />
+              </Field>
+              <Field label="Kinh độ">
+                <input
+                  type="number"
+                  step="any"
+                  min={-180}
+                  max={180}
+                  className={inputClass}
+                  disabled={!w.enabled}
+                  value={Number.isFinite(w.longitude) ? w.longitude : ''}
+                  onChange={(e) => setWeather({ longitude: e.target.valueAsNumber })}
+                />
+              </Field>
+            </>
+          )}
+        </div>
+      </Card>
+
+      {update.isError && <ErrorBanner>Chưa lưu được: {describeError(update.error)}</ErrorBanner>}
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={!dirty || update.isPending}>
+          {update.isPending ? 'Đang lưu…' : 'Lưu cài đặt'}
+        </Button>
+        {dirty ? (
+          <Button type="button" variant="ghost" onClick={() => setForm(props.initial)}>
+            Bỏ thay đổi
+          </Button>
+        ) : (
+          update.isSuccess && <span className="text-sm text-emerald-300">Đã lưu ✓</span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Xem trước nội dung bản tin (dùng cài đặt đã lưu) và gửi thử qua Discord. */
+function DigestPreview() {
+  const [kind, setKind] = useState<DigestKind>('morning');
+  const [requested, setRequested] = useState(false);
+  const preview = useDigestPreview(kind, requested);
+  const send = useSendDigest();
+
+  return (
+    <Card title="Xem trước bản tin">
+      <div className="flex flex-wrap items-center gap-2">
+        {DIGEST_KINDS.map((k) => (
+          <Button
+            key={k}
+            variant={k === kind ? 'secondary' : 'ghost'}
+            aria-pressed={k === kind}
+            onClick={() => {
+              setKind(k);
+              send.reset();
+            }}
+          >
+            {DIGEST_LABELS[k]}
+          </Button>
+        ))}
+        <div className="ml-auto flex gap-2">
+          <Button
+            variant="secondary"
+            disabled={preview.isFetching}
+            onClick={() => (requested ? void preview.refetch() : setRequested(true))}
+          >
+            {preview.isFetching ? 'Đang tạo…' : 'Xem trước'}
+          </Button>
+          <Button disabled={send.isPending} onClick={() => send.mutate(kind)}>
+            {send.isPending ? 'Đang gửi…' : 'Gửi thử qua Discord'}
+          </Button>
+        </div>
+      </div>
+
+      {send.isSuccess && (
+        <p className="mt-3 text-sm text-emerald-300">
+          Đã gửi {DIGEST_LABELS[send.variables].toLowerCase()} qua kênh "{send.data.notifier}".
+        </p>
+      )}
+      {send.isError && (
+        <div className="mt-3">
+          <ErrorBanner>Không gửi được: {describeError(send.error)}</ErrorBanner>
+        </div>
+      )}
+
+      {requested &&
+        (preview.isError ? (
+          <div className="mt-3">
+            <ErrorBanner>Không tạo được bản xem trước: {describeError(preview.error)}</ErrorBanner>
+          </div>
+        ) : (
+          preview.data && (
+            <div className="mt-4 rounded-xl border border-line bg-ink/60 p-4">
+              {/* Discord xuống dòng theo từng dòng → thêm "  " cuối dòng để markdown giữ ngắt dòng. */}
+              <MarkdownView className="text-sm">
+                {preview.data.text.replace(/\n/g, '  \n')}
+              </MarkdownView>
+              {preview.data.buttons.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-line/60 pt-3">
+                  {preview.data.buttons.map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-md bg-white/10 px-2.5 py-1 text-xs text-slate-200"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        ))}
+    </Card>
+  );
+}

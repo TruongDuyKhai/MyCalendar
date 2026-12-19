@@ -1,0 +1,39 @@
+{
+  "name": "mycelendar",
+  "version": "0.7.1",
+  "private": true,
+  "description": "Hệ thống lịch & ghi chú cá nhân, tích hợp Discord bot và website",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @mc/server\" \"npm run dev -w @mc/web\"",
+    "dev:server": "npm run dev -w @mc/server",
+    "dev:web": "npm run dev -w @mc/web",
+    "build": "npm run build -w @mc/web",
+    "start": "node --import tsx apps/server/src/index.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run test",
+    "db:generate": "npm run db:generate -w @mc/server",
+    "hash-password": "npm run hash-password -w @mc/server --",
+    "discord:register": "npm run discord:register -w @mc/server",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.18.20": true
+  }
+}

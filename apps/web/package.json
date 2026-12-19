@@ -1,0 +1,37 @@
+{
+  "name": "@mc/web",
+  "version": "0.7.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fullcalendar/core": "~6.1.22",
+    "@fullcalendar/daygrid": "~6.1.22",
+    "@fullcalendar/interaction": "~6.1.22",
+    "@fullcalendar/list": "~6.1.22",
+    "@fullcalendar/react": "~6.1.22",
+    "@fullcalendar/timegrid": "~6.1.22",
+    "@mc/shared": "*",
+    "@tanstack/react-query": "^5.108.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "react-router": "^8.5.5",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
