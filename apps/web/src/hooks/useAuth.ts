@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { LoginInput } from '@mc/shared';
 import { api } from '../lib/api';
+import { confirmSession } from '../lib/session';
 
 export const authKeys = {
   all: ['auth'] as const,
@@ -13,7 +15,11 @@ export function useMe() {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: api.auth.login,
+    mutationFn: async (input: LoginInput) => {
+      await api.auth.login(input);
+      // Kiểm tra trình duyệt đã lưu cookie phiên (xem lib/session.ts).
+      return confirmSession(api.auth.me, window.location);
+    },
     onSuccess: (me) => qc.setQueryData(authKeys.me, me),
   });
 }

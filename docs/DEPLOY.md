@@ -79,6 +79,7 @@ DISCORD_GUILD_ID=
 - `PORT` phải trùng **API Port (PM2)** ở bước 1: panel không truyền PORT vào tiến trình, app đọc từ `.env`.
 - `HOST=127.0.0.1`: app chỉ nhận kết nối từ nginx trên cùng máy, không lộ ra Internet.
 - `DISCORD_TOKEN` **để trống** tới bước 5: máy cá nhân vẫn đang chạy bot, hai nơi cùng chạy sẽ nhắc trùng.
+- `COOKIE_SECURE=true`: chỉ đăng nhập được qua `https://<domain>` (bước 3). Mở bằng `http://IP:port` thì trình duyệt bỏ cookie phiên, trang đăng nhập báo "trình duyệt không lưu phiên đăng nhập". Muốn dùng tạm bằng IP trước khi có domain: đặt `COOKIE_SECURE=false` và Restart, nhưng mật khẩu và cookie đi qua mạng **không mã hoá**; có domain thì đặt lại `true`.
 
 Tab **Manage** → **Restart instance** sau mỗi lần sửa `.env`.
 
@@ -166,7 +167,7 @@ Các file `*.bak-*` không tự xoá: kiểm tra dữ liệu ổn rồi tự xo�
 | Cài mới trên server lỗi do thư viện vừa ra bản mới                            | Phiên bản được tính lại mỗi lần cài. Báo lỗi để sửa `package.json` (khoá phiên bản thư viện đó).                                                                                                                 |
 | Cập nhật xong mà web vẫn là bản cũ                                            | Install Command thiếu `&& npm run build` (bước 1).                                                                                                                                                               |
 | 502 Bad Gateway                                                               | App chưa chạy, hoặc `PORT` trong `.env` khác API Port (PM2). Xem tab **Logs**.                                                                                                                                   |
-| Đăng nhập xong lại bị đưa về trang đăng nhập                                  | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`.                                                                                                                |
+| Nhập đúng mật khẩu nhưng báo "trình duyệt không lưu phiên đăng nhập"          | Đang mở bằng `http://` hoặc `IP:port` trong khi `COOKIE_SECURE=true`: mở bằng `https://<domain>`, hoặc tạm đặt `COOKIE_SECURE=false` (xem bước 2).                                                               |
 | Nhập .ics báo "File quá lớn: máy chủ web (nginx)"                             | Thiếu `client_max_body_size` ở bước 3.                                                                                                                                                                           |
 | Trang Dữ liệu: "Sao lưu thất bại: Webhook trả về 404"                         | Webhook đã bị xoá: tạo webhook mới, sửa `WEBHOOK_BACKUP`, restart.                                                                                                                                               |
 | "Webhook sao lưu không đọc được tin nhắn này"                                 | Tin do webhook khác gửi (webhook cũ, máy khác): khôi phục thủ công qua `restore/`.                                                                                                                               |

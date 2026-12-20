@@ -16,6 +16,38 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.7.1] - 2026-12-20: Báo lỗi rõ khi trình duyệt không lưu phiên đăng nhập
+
+Chủ dự án báo: trên VPS, đăng nhập xong trang "tải lại" về trang đăng nhập, không có thông báo gì.
+
+### Nguyên nhân
+
+- Thử trên VPS (`http://IP:3003`) bằng mật khẩu sai giả: trang vẫn hiện "Mật khẩu không đúng", không tải lại.
+- Lỗi thật xảy ra khi **mật khẩu đúng**: `.env` trên VPS đặt `COOKIE_SECURE=true` nhưng trang mở bằng `http://`, nên trình duyệt bỏ cookie phiên.
+  - Web vẫn coi là đã đăng nhập và chuyển sang trang chủ.
+  - Các API sau đó trả 401, nên app đẩy về `/login` với form trống. Trông như trang tải lại và không có lỗi.
+
+### Sửa
+
+- `apps/web/src/lib/session.ts` (mới): `confirmSession` gọi lại `/api/auth/me` ngay sau khi đăng nhập.
+  - Nếu 401: báo lỗi `SESSION_NOT_SAVED` ngay trên form đăng nhập, không chuyển trang.
+  - Mở bằng `http://` tới IP/tên miền (không phải localhost): lời nhắn nói rõ `COOKIE_SECURE=true`, cách sửa (dùng `https://` hoặc đặt `COOKIE_SECURE=false`).
+  - Các trường hợp khác: nhắc kiểm tra trình duyệt có chặn cookie không.
+- `apps/web/src/hooks/useAuth.ts`: `useLogin` = đăng nhập + `confirmSession`.
+- `docs/DEPLOY.md`: bước 2 giải thích `COOKIE_SECURE` khi dùng tạm `http://IP:port`; sửa dòng tương ứng trong bảng sự cố.
+
+### Đã kiểm chứng
+
+- `lib/session.test.ts`: 5 test.
+- `npm run check` pass.
+- Server thử production (cổng 3999, DB tạm, `COOKIE_SECURE=true`), trình duyệt trong app:
+  - Sai mật khẩu: hiện "Mật khẩu không đúng".
+  - Giả lập trình duyệt bỏ cookie (`/api/auth/me` gửi không kèm cookie): đứng ở `/login`, hiện lời nhắn mới.
+  - Đăng nhập bình thường: vào trang Tổng quan; `/api/auth/me` trả 200.
+- Chưa kiểm chứng trên VPS: cần Pull & update from Git.
+
+---
+
 ## [0.7.1] - 2026-12-19: Không commit package-lock.json, panel cài bằng npm install
 
 Theo yêu cầu chủ dự án: dùng `npm install` như bình thường trên panel. Kèm sửa một test phụ thuộc ngày thật.
