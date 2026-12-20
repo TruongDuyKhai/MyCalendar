@@ -33,6 +33,8 @@ export interface EventDraft {
   reminders: number[];
   /** Quy tắc lặp (null = không lặp) */
   recurrence: Recurrence | null;
+  /** Đếm ngược trên Tổng quan + bản tin sáng */
+  countdown: boolean;
 }
 
 const DEFAULT_START_TIME = '09:00';
@@ -55,6 +57,7 @@ export function draftFromEvent(e: EventDto): EventDraft {
     color: e.color,
     reminders: [...e.reminders],
     recurrence: e.recurrence,
+    countdown: e.countdown,
   };
 }
 
@@ -75,6 +78,7 @@ export function draftFromRange(start: string, end: string, allDay: boolean): Eve
     color: null,
     reminders: defaultReminders(allDay),
     recurrence: null,
+    countdown: false,
   };
 }
 
@@ -132,6 +136,7 @@ export function draftToPayload(d: EventDraft): EventPayload | string {
     color: d.color,
     reminders: [...d.reminders],
     recurrence: d.recurrence,
+    countdown: d.countdown,
   };
   const problem = d.recurrence && recurrenceProblem(d.recurrence, d.startDate);
   if (problem) return problem;
@@ -163,6 +168,7 @@ export function movedEventPayload(
     location: e.location,
     color: e.color,
     recurrence: e.recurrence,
+    countdown: e.countdown,
     // Đổi loại sự kiện → để server dùng mốc nhắc mặc định của loại mới.
     ...(allDay === e.allDay ? { reminders: e.reminders } : {}),
   };

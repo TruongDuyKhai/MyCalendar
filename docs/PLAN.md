@@ -34,7 +34,7 @@ Nguyên tắc sản phẩm:
 | Nhập tự nhiên  | "mai 9h họp nhóm", "thứ 6 tuần sau 14h30 đi khám"                               | 5 ✅  |
 | Triển khai     | Chạy 24/7, HTTPS truy cập từ điện thoại, backup tự động                         | 6 ✅  |
 | Đồng bộ        | Xuất ICS feed để lịch điện thoại đăng ký, nhập ICS từ Google Calendar           | 6 ✅  |
-| Mở rộng        | Theo dõi thói quen, nhật ký, tổng kết tuần, đếm ngược, AI tóm tắt ghi chú       | 7     |
+| Mở rộng        | Theo dõi thói quen, tổng kết tuần, đếm ngược, AI tóm tắt (nhật ký: để sau)      | 7 ✅  |
 
 ## 3. Ý tưởng bổ sung (đề xuất thêm)
 
@@ -123,9 +123,16 @@ Mỗi phase được chia thành các bước nhỏ, và mỗi bước phải **
 - Code đã lên GitHub (`TruongDuyKhai/MyCalendar`). Còn lại (chủ dự án làm trên panel): tạo project, điền `.env`, gắn domain, chuyển dữ liệu (xem DEPLOY.md).
 - Để sau: đồng bộ hai chiều với Google Calendar (hiện chỉ xuất link chỉ đọc + nhập file), sao lưu lên dịch vụ lưu trữ khác ngoài Discord.
 
-### Phase 7: Mở rộng
+### Phase 7: Mở rộng ✅
 
-- Thói quen, nhật ký, tổng kết tuần, đếm ngược, AI tóm tắt.
+Phạm vi chủ dự án chọn: AI tóm tắt (Google AI Studio, key miễn phí), đếm ngược + tổng kết tuần, theo dõi thói quen.
+
+- **Đếm ngược:** đánh dấu sự kiện "⏳ Đếm ngược" (kể cả lặp âm lịch như Tết, giỗ). Thẻ trên Tổng quan, mục trong bản tin sáng.
+- **Thói quen:** chọn các thứ trong tuần, đánh dấu mỗi ngày trên web, bằng nút trong tổng kết tối hoặc `/thoiquen`. Chuỗi ngày, kỷ lục, bảng 12 tuần, bù được 30 ngày.
+- **Tổng kết tuần:** bản tin thứ ba (mặc định Chủ Nhật 20:00): việc đã xong, thói quen, ghi chú, 7 ngày tới, đếm ngược.
+- **Tóm tắt AI:** đoạn tóm tắt bằng Gemini ở đầu tổng kết tuần. Tắt mặc định; cần `GEMINI_API_KEY` và bật trong Cài đặt.
+- **Tiêu chí xong:** Chủ Nhật nhận một tin tổng kết tuần đủ các phần; thói quen đánh dấu được từ Discord và web; Tết hiện số ngày còn lại.
+- Để sau: nhật ký theo ngày, AI tóm tắt theo yêu cầu (một ghi chú / một tag), gợi ý thói quen từ ghi chú.
 
 ## 5. Quyết định cần chủ dự án xác nhận
 

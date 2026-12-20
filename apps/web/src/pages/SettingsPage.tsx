@@ -2,6 +2,7 @@ import {
   DIGEST_KINDS,
   DIGEST_LABELS,
   WEATHER_LOCATIONS,
+  WEEKDAY_NAMES_VI,
   type AppSettings,
   type DigestKind,
   type DigestSettings,
@@ -15,15 +16,18 @@ import {
   useSettings,
   useUpdateSettings,
 } from '../hooks/useSettings';
-import { useAppTimezone } from '../hooks/useSystemStatus';
+import { useAiStatus, useAppTimezone } from '../hooks/useSystemStatus';
 import { describeError } from '../lib/api';
 
 const CUSTOM = '__custom';
 
 const DIGEST_HINTS: Record<DigestKind, string> = {
   morning:
-    'Lịch hôm nay, việc quá hạn / đến hạn, Hộp thư, thời tiết. Kèm nút "✓" để đánh dấu xong.',
-  evening: 'Việc đã xong / còn lại hôm nay, lịch và việc ngày mai, thời tiết ngày mai.',
+    'Lịch hôm nay, thói quen, đếm ngược, việc quá hạn / đến hạn, Hộp thư, thời tiết. Kèm nút "✓".',
+  evening:
+    'Việc đã xong / còn lại hôm nay, thói quen hôm nay, lịch và việc ngày mai. Kèm nút đánh dấu thói quen.',
+  weekly:
+    'Việc đã xong trong 7 ngày qua, thói quen (số ngày đã làm / có lịch), ghi chú mới, lịch và việc 7 ngày tới.',
 };
 
 export function SettingsPage() {
@@ -52,6 +56,8 @@ function SettingsForm(props: { initial: AppSettings }) {
 
   const setDigest = (key: 'morningDigest' | 'eveningDigest', patch: Partial<DigestSettings>) =>
     setForm((f) => ({ ...f, [key]: { ...f[key], ...patch } }));
+  const setWeekly = (patch: Partial<AppSettings['weeklyDigest']>) =>
+    setForm((f) => ({ ...f, weeklyDigest: { ...f.weeklyDigest, ...patch } }));
   const setWeather = (patch: Partial<AppSettings['weather']>) =>
     setForm((f) => ({ ...f, weather: { ...f.weather, ...patch } }));
 
@@ -106,6 +112,7 @@ function SettingsForm(props: { initial: AppSettings }) {
               <p className="w-full text-xs text-slate-500">{DIGEST_HINTS[kind]}</p>
             </div>
           ))}
+          <WeeklyDigestRow value={form.weeklyDigest} onChange={setWeekly} />
         </div>
       </Card>
 
@@ -199,6 +206,74 @@ function SettingsForm(props: { initial: AppSettings }) {
         )}
       </div>
     </form>
+  );
+}
+
+function WeeklyDigestRow(props: {
+  value: AppSettings['weeklyDigest'];
+  onChange: (patch: Partial<AppSettings['weeklyDigest']>) => void;
+}) {
+  const { value: v, onChange } = props;
+  const ai = useAiStatus();
+  return (
+    <div className="space-y-3 rounded-xl border border-line px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <label className="flex min-w-44 cursor-pointer items-center gap-2 text-sm font-medium text-slate-100">
+          <input
+            type="checkbox"
+            className="size-4 accent-amber-500"
+            checked={v.enabled}
+            onChange={(e) => onChange({ enabled: e.target.checked })}
+          />
+          {DIGEST_LABELS.weekly}
+        </label>
+        <select
+          aria-label="Thứ gửi tổng kết tuần"
+          className={`${inputClass} w-36`}
+          value={v.day}
+          disabled={!v.enabled}
+          onChange={(e) => onChange({ day: Number(e.target.value) })}
+        >
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <option key={d} value={d}>
+              {WEEKDAY_NAMES_VI[d]}
+            </option>
+          ))}
+        </select>
+        <input
+          type="time"
+          aria-label="Giờ gửi tổng kết tuần"
+          className={`${inputClass} w-32`}
+          value={v.time}
+          disabled={!v.enabled}
+          required
+          onChange={(e) => onChange({ time: e.target.value })}
+        />
+        <p className="w-full text-xs text-slate-500">{DIGEST_HINTS.weekly}</p>
+      </div>
+      <div className="border-t border-line/60 pt-3">
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
+          <input
+            type="checkbox"
+            className="size-4 accent-amber-500"
+            checked={v.aiSummary}
+            disabled={!v.enabled}
+            onChange={(e) => onChange({ aiSummary: e.target.checked })}
+          />
+          🤖 Thêm đoạn tóm tắt bằng AI (Google Gemini)
+        </label>
+        <p className="mt-1.5 text-xs text-slate-500">
+          {ai === undefined
+            ? 'Đang kiểm tra cấu hình AI…'
+            : ai.configured
+              ? `Đang dùng model ${ai.model}.`
+              : 'Chưa đặt GEMINI_API_KEY trong .env nên đoạn này sẽ được bỏ qua.'}{' '}
+          Khi bật, nội dung ghi chú, việc và thói quen trong tuần được gửi tới Google để tóm tắt.
+          Với key miễn phí của Google AI Studio, Google có thể dùng dữ liệu này để cải thiện sản
+          phẩm.
+        </p>
+      </div>
+    </div>
   );
 }
 

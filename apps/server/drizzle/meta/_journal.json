@@ -50,6 +50,20 @@
       "when": 1797575056957,
       "tag": "0006_events_ics_uid",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797769792416,
+      "tag": "0007_events_countdown",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797770089300,
+      "tag": "0008_habits",
+      "breakpoints": true
     }
   ]
 }

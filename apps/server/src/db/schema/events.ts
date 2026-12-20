@@ -10,6 +10,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
  * - recurrence: quy tắc lặp (JSON, NULL = không lặp); start_at/end_at là lần diễn ra đầu tiên.
  * - exdates: ngày ('YYYY-MM-DD') của các lần bị bỏ (xoá / sửa riêng một lần).
  * - ics_uid: UID của sự kiện khi nhập từ file .ics (chống nhập trùng); NULL với sự kiện tạo trong app.
+ * - countdown: hiện đếm ngược tới lần diễn ra kế tiếp (Tổng quan, bản tin sáng).
  */
 export const events = sqliteTable(
   'events',
@@ -28,6 +29,7 @@ export const events = sqliteTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
+    countdown: integer('countdown', { mode: 'boolean' }).notNull().default(false),
     source: text('source').$type<EventSource>().notNull(),
     icsUid: text('ics_uid'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),

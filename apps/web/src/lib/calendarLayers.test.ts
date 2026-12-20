@@ -16,6 +16,7 @@ const event: EventDto = {
   reminders: [15],
   recurrence: { freq: 'weekly', interval: 1 },
   exdates: [],
+  countdown: false,
   occurrenceDate: '2026-12-21',
   series: { start: '2026-12-14T06:00', end: '2026-12-14T07:00' },
   source: 'web',

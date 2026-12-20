@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Tổng quan', icon: '🏠', end: true },
   { to: '/calendar', label: 'Lịch', icon: '📅', end: false },
   { to: '/tasks', label: 'Việc cần làm', icon: '✅', end: false },
+  { to: '/habits', label: 'Thói quen', icon: '🔁', end: false },
   { to: '/notes', label: 'Ghi chú', icon: '📝', end: false },
   { to: '/data', label: 'Dữ liệu', icon: '💾', end: false },
   { to: '/settings', label: 'Cài đặt', icon: '⚙️', end: false },

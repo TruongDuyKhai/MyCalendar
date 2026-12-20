@@ -8,6 +8,7 @@ import { authRoutes } from '../modules/auth/auth.routes';
 import { backupRoutes } from '../modules/backup/backup.routes';
 import { digestRoutes } from '../modules/digest/digest.routes';
 import { eventsRoutes } from '../modules/events/events.routes';
+import { habitsRoutes } from '../modules/habits/habits.routes';
 import { icsFeedRoute, icsRoutes } from '../modules/ics/ics.routes';
 import { notesRoutes } from '../modules/notes/notes.routes';
 import { quickRoutes } from '../modules/quick/quick.routes';
@@ -66,6 +67,7 @@ export function createHttpApp(ctx: AppContext, runtime: Runtime, options: { serv
   app.route('/api/events', eventsRoutes(ctx));
   app.route('/api/notes', notesRoutes(ctx));
   app.route('/api/tasks', tasksRoutes(ctx));
+  app.route('/api/habits', habitsRoutes(ctx));
   app.route('/api/settings', settingsRoutes(ctx));
   app.route('/api/digest', digestRoutes(ctx));
   app.route('/api/quick', quickRoutes(ctx));

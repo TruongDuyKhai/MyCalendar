@@ -17,7 +17,7 @@ import {
   type NotesSummary,
   type TagCount,
 } from '@mc/shared';
-import { and, count, desc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { notes, noteTags, tags, type NoteRow } from '../../db/schema/index';
 import { fromZodError, notFound, validationError } from '../../lib/errors';
@@ -281,6 +281,22 @@ export function createNotesService(deps: NotesServiceDeps) {
       );
       const rows = pageIds.map((id) => byId.get(id)).filter((r): r is NoteRow => r !== undefined);
       return { items: toListItems(rows, terms), total: ordered.length };
+    },
+
+    /** Ghi chú tạo hoặc sửa trong [fromMs, toMs), mới sửa trước (tổng kết tuần, tóm tắt AI). */
+    changedBetween(fromMs: number, toMs: number, limit = 50): NoteDto[] {
+      const rows = db
+        .select()
+        .from(notes)
+        .where(and(gte(notes.updatedAt, new Date(fromMs)), lt(notes.updatedAt, new Date(toMs))))
+        .orderBy(desc(notes.updatedAt), desc(notes.id))
+        .limit(limit)
+        .all();
+      const tagMap = tagsFor(rows.map((r) => r.id));
+      const refs = eventRefs(rows);
+      return rows.map((r) =>
+        toDto(r, tagMap.get(r.id) ?? [], r.eventId === null ? null : (refs.get(r.eventId) ?? null)),
+      );
     },
 
     /** Số lượng cho bộ lọc + danh sách tag (nhiều ghi chú nhất trước). */

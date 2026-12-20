@@ -5,11 +5,16 @@ import type {
   BackupStageInput,
   BackupStageResult,
   BackupStatusDto,
+  CountdownDto,
   DigestKind,
   DigestPreviewResponse,
   EventDto,
   EventEditScope,
   EventPayload,
+  HabitDto,
+  HabitInput,
+  HabitListResponse,
+  HabitPatch,
   HealthResponse,
   IcsFeedDto,
   IcsImportInput,
@@ -154,11 +159,21 @@ export const api = {
     list: (from: string, to: string) =>
       request<EventDto[]>(`/events?${new URLSearchParams({ from, to })}`),
     upcoming: (days = 7) => request<EventDto[]>(`/events/upcoming?days=${days}`),
+    countdowns: () => request<CountdownDto[]>('/events/countdowns'),
     create: (input: EventPayload) => post<EventDto>('/events', input),
     /** scope: sửa / xoá một lần của sự kiện lặp (không có = cả chuỗi hoặc sự kiện thường) */
     update: (id: number, input: EventPayload, scope?: OccurrenceScope) =>
       put<EventDto>(`/events/${id}${scopeQuery(scope)}`, input),
     remove: (id: number, scope?: OccurrenceScope) => del(`/events/${id}${scopeQuery(scope)}`),
+  },
+  habits: {
+    list: () => request<HabitListResponse>('/habits'),
+    create: (input: HabitInput) => post<HabitDto>('/habits', input),
+    update: (id: number, input: HabitPatch) => patch<HabitDto>(`/habits/${id}`, input),
+    remove: (id: number) => del(`/habits/${id}`),
+    /** Đánh dấu đã làm / bỏ đánh dấu ngày `date` ('YYYY-MM-DD') */
+    setDone: (id: number, date: string, done: boolean) =>
+      put<HabitDto>(`/habits/${id}/checkins/${date}`, { done }),
   },
   notes: {
     list: (params: NotesListParams = {}) =>

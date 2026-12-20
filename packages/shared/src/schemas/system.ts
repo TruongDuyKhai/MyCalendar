@@ -35,4 +35,12 @@ export interface SystemStatusResponse {
   discord: DiscordStatus;
   scheduler: { jobs: JobStatus[] };
   notifier: string;
+  /** Tóm tắt bằng AI (Gemini): đã đặt GEMINI_API_KEY chưa, dùng model nào */
+  ai: AiStatus;
+}
+
+export interface AiStatus {
+  configured: boolean;
+  provider: 'gemini';
+  model: string | null;
 }

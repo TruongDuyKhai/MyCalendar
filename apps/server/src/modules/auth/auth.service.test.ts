@@ -38,7 +38,8 @@ describe('auth.service', () => {
       await expect(ctx.services.auth.login('sai', null)).rejects.toMatchObject({ status: 401 });
     }
     await expect(ctx.services.auth.login(PASSWORD, null)).rejects.toMatchObject({ status: 429 });
-  });
+    // 10 lần scrypt: chạy chung cả bộ test (nhiều worker) có thể quá 5 giây mặc định.
+  }, 30_000);
 
   it('phiên hết hạn không còn hợp lệ và bị dọn bởi deleteExpiredSessions', async () => {
     let fakeNow = new Date('2026-01-01T00:00:00Z');

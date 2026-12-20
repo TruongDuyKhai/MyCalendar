@@ -74,10 +74,14 @@ DISCORD_TOKEN=
 DISCORD_CLIENT_ID=<application id>
 DISCORD_OWNER_ID=<id Discord của bạn>
 DISCORD_GUILD_ID=
+
+GEMINI_API_KEY=
+GEMINI_MODEL=
 ```
 
 - `PORT` phải trùng **API Port (PM2)** ở bước 1: panel không truyền PORT vào tiến trình, app đọc từ `.env`.
 - `HOST=127.0.0.1`: app chỉ nhận kết nối từ nginx trên cùng máy, không lộ ra Internet.
+- `GEMINI_API_KEY` (tuỳ chọn): key Google AI Studio cho đoạn tóm tắt AI trong Tổng kết tuần. Bỏ trống = tắt. Có key vẫn phải bật trong trang Cài đặt.
 - `DISCORD_TOKEN` **để trống** tới bước 5: máy cá nhân vẫn đang chạy bot, hai nơi cùng chạy sẽ nhắc trùng.
 - `COOKIE_SECURE=true`: chỉ đăng nhập được qua `https://<domain>` (bước 3). Mở bằng `http://IP:port` thì trình duyệt bỏ cookie phiên, trang đăng nhập báo "trình duyệt không lưu phiên đăng nhập". Muốn dùng tạm bằng IP trước khi có domain: đặt `COOKIE_SECURE=false` và Restart, nhưng mật khẩu và cookie đi qua mạng **không mã hoá**; có domain thì đặt lại `true`.
 
@@ -128,6 +132,7 @@ Lệnh slash đã đăng ký global nên **không cần** đăng ký lại. Ch�
 1. Nên **Sao lưu ngay** trước khi cập nhật.
 2. Push code lên GitHub → panel: tab **Manage** → **Pull & update from Git** (`git pull` → Install Command: cài + build web → khởi động lại).
 3. Migration database tự chạy khi khởi động.
+4. Bản có lệnh Discord mới (ví dụ 0.8.0 thêm `/thoiquen` và lựa chọn "Tổng kết tuần" của `/digest`): chạy `npm run discord:register` một lần (tab **Terminal** của panel, hoặc máy cá nhân có cùng `DISCORD_TOKEN` / `DISCORD_CLIENT_ID`).
 
 ## Sao lưu & khôi phục
 

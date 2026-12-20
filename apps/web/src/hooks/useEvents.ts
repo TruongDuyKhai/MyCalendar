@@ -7,6 +7,7 @@ export const eventKeys = {
   all: ['events'] as const,
   range: (from: string, to: string) => ['events', 'range', from, to] as const,
   upcoming: (days: number) => ['events', 'upcoming', days] as const,
+  countdowns: ['events', 'countdowns'] as const,
 };
 
 export interface DateRange {
@@ -30,6 +31,16 @@ export function useUpcomingEvents(days = 7) {
     queryKey: eventKeys.upcoming(days),
     queryFn: () => api.events.upcoming(days),
     refetchInterval: 60_000,
+  });
+}
+
+/** Sự kiện bật đếm ngược (lần kế tiếp). */
+export function useCountdowns() {
+  return useQuery({
+    queryKey: eventKeys.countdowns,
+    queryFn: api.events.countdowns,
+    // Số ngày còn lại đổi lúc nửa đêm.
+    refetchInterval: 10 * 60_000,
   });
 }
 

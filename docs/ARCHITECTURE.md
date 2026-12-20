@@ -73,6 +73,7 @@ MyCelendar/
    ├─ lib/wallTime.ts         # Giờ wall (không phụ thuộc múi giờ trình duyệt)
    ├─ lib/eventDraft.ts       # Form sự kiện ↔ payload API, kéo thả → payload (hàm thuần, có test)
    ├─ lib/noteDraft.ts, taskDraft.ts # Form ghi chú / việc ↔ dữ liệu API (hàm thuần, có test)
+   ├─ lib/habitGrid.ts        # Bảng lịch sử 12 tuần + tỉ lệ hoàn thành của thói quen (hàm thuần, có test)
    ├─ lib/calendarLayers.ts   # Lớp trên trang Lịch: sự kiện, ngày lễ, việc, nhãn âm lịch (hàm thuần, có test)
    ├─ hooks/                  # React Query hooks theo tính năng
    ├─ components/             # Layout, UI dùng chung
@@ -139,15 +140,16 @@ Quy tắc:
 
 ## 7. Dữ liệu (hiện tại và dự kiến)
 
-| Bảng                                      | Phase | Mô tả                                                                                                                                                                                                                                                               |
-| ----------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sessions`                                | 0 ✅  | Phiên đăng nhập web (token_hash, expires_at, user_agent)                                                                                                                                                                                                            |
-| `events`                                  | 1 ✅  | Sự kiện: title, description, location, color, all_day, start_at, end_at, reminder_offsets (JSON), source. Xoá hẳn. Phase 4: `recurrence` (JSON, NULL = không lặp), `exdates` (JSON, các ngày bị bỏ). Phase 6: `ics_uid` (UID khi nhập từ .ics, UNIQUE), nguồn `ics` |
-| `reminder_deliveries`                     | 1 ✅  | Nhật ký gửi: (event_id, offset_minutes, occurrence_start) UNIQUE = khoá chống trùng; fire_at, status, attempts                                                                                                                                                      |
-| `notes`, `tags`, `note_tags`, `notes_fts` | 2 ✅  | Ghi chú markdown (pinned, inbox, event_id → events ON DELETE SET NULL, source) + tag dùng chung + chỉ mục FTS5                                                                                                                                                      |
-| `tasks`                                   | 3 ✅  | Việc cần làm: priority, due_at + due_has_time, remind_at, remind_sent_at, remind_attempts, completed_at, source. Phase 4: `recurrence` (JSON)                                                                                                                       |
-| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weather`): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                                                                   |
-| `digest_deliveries`                       | 3 ✅  | Nhật ký gửi bản tin: (kind, date) UNIQUE = mỗi bản tin mỗi ngày gửi đúng 1 lần; status, attempts, last_error                                                                                                                                                        |
+| Bảng                                      | Phase | Mô tả                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sessions`                                | 0 ✅  | Phiên đăng nhập web (token_hash, expires_at, user_agent)                                                                                                                                                                                                                                            |
+| `events`                                  | 1 ✅  | Sự kiện: title, description, location, color, all_day, start_at, end_at, reminder_offsets (JSON), source. Xoá hẳn. Phase 4: `recurrence` (JSON, NULL = không lặp), `exdates` (JSON, các ngày bị bỏ). Phase 6: `ics_uid` (UID khi nhập từ .ics, UNIQUE), nguồn `ics`. Phase 7: `countdown` (boolean) |
+| `reminder_deliveries`                     | 1 ✅  | Nhật ký gửi: (event_id, offset_minutes, occurrence_start) UNIQUE = khoá chống trùng; fire_at, status, attempts                                                                                                                                                                                      |
+| `notes`, `tags`, `note_tags`, `notes_fts` | 2 ✅  | Ghi chú markdown (pinned, inbox, event_id → events ON DELETE SET NULL, source) + tag dùng chung + chỉ mục FTS5                                                                                                                                                                                      |
+| `tasks`                                   | 3 ✅  | Việc cần làm: priority, due_at + due_has_time, remind_at, remind_sent_at, remind_attempts, completed_at, source. Phase 4: `recurrence` (JSON)                                                                                                                                                       |
+| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weeklyDigest` (Phase 7), `weather`): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                                                                         |
+| `digest_deliveries`                       | 3 ✅  | Nhật ký gửi bản tin: (kind, date) UNIQUE = mỗi bản tin mỗi ngày gửi đúng 1 lần; status, attempts, last_error. kind: `morning`, `evening`, `weekly` (Phase 7)                                                                                                                                        |
+| `habits`, `habit_checkins`                | 7 ✅  | Thói quen: name, emoji, weekdays (JSON 1–7), start_date, archived_at. Check-in: (habit_id, date) UNIQUE, habit_id → habits ON DELETE CASCADE                                                                                                                                                        |
 
 ### Thiết kế bộ máy nhắc lịch (Phase 1, đã triển khai)
 
@@ -227,6 +229,14 @@ Sao lưu / khôi phục theo đúng cơ chế và định dạng của `template
 - **ICS** (`modules/ics/`): `ics-format.ts` (đọc / ghi cú pháp), `ics-write.ts` (sự kiện → VEVENT), `ics-import.ts` (VEVENT → payload sự kiện), `ics.service.ts` (link đăng ký, xuất, nhập).
   - Xuất: sự kiện có giờ dùng `TZID=<APP_TIMEZONE>`, cả ngày dùng `VALUE=DATE`. Quy tắc lặp đổi sang RRULE (DTSTART dời về lần diễn ra đầu tiên thật). Lặp âm lịch không có RRULE nên được liệt kê từng lần, mỗi lần một UID riêng.
   - Nhập: mọi sự kiện đi qua `events.service` (`checkPayload` để xem trước, `createImported` để tạo), nên cùng luật kiểm tra với sự kiện tạo từ web. Chống trùng bằng `events.ics_uid`; lần sửa riêng (RECURRENCE-ID) có UID `<UID>#YYYYMMDD`.
+
+### Thiết kế đếm ngược, thói quen, tổng kết tuần, AI (Phase 7, đã triển khai)
+
+- **Đếm ngược** (`events.service.countdowns`): bung từng sự kiện có `countdown` từ hiện tại tới 400 ngày sau (không lặp thì lấy chính nó), lấy lần gần nhất; `daysLeft` = số ngày wall từ hôm nay tới ngày bắt đầu (đang diễn ra = 0).
+- **Thói quen** (`modules/habits/`): ngày là chuỗi wall `YYYY-MM-DD` theo `APP_TIMEZONE`, không lưu giờ. `habit-streak.ts` duyệt từng ngày từ `start_date` tới hôm nay: ngày đã làm +1; ngày có lịch mà không làm (trừ hôm nay) về 0; ngày không có lịch bỏ qua. DTO gửi về web ngày đã làm trong 84 ngày gần nhất (`recent`) để vẽ bảng 12 tuần.
+- **Nút check-in** `habit:done:<id>:<YYYY-MM-DD>`: mang theo ngày, nên bấm nút của tổng kết tối sau nửa đêm vẫn ghi cho ngày cũ (trong giới hạn bù 30 ngày).
+- **Tổng kết tuần** (`digest.service` loại `weekly`): cùng bộ máy gửi với bản tin sáng / tối (giờ trong cài đặt, gửi bù 3 giờ, `digest_deliveries` chống trùng), thêm điều kiện `isoWeekday(hôm nay) = day`.
+- **AI** (`modules/ai/`): `TextModel` là giao diện chung (`gemini.ts` là bản thật, test dùng bản giả qua `createTestContext({ aiModel })`). Chỉ `ai.service` dựng prompt và quyết định có gọi hay không; digest chỉ nhận lại đoạn văn hoặc null. Lỗi AI không bao giờ làm hỏng bản tin.
 
 ## 8. Notifier
 

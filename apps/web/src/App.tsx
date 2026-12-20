@@ -14,6 +14,10 @@ const CalendarPage = lazy(() =>
 );
 // Trình hiển thị markdown cũng khá nặng → chunk riêng.
 const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })));
+// Trang Thói quen (bảng lịch sử, hộp thoại) → chunk riêng, giữ bundle chính dưới 500 kB.
+const HabitsPage = lazy(() =>
+  import('./pages/HabitsPage').then((m) => ({ default: m.HabitsPage })),
+);
 // Cài đặt dùng trình hiển thị markdown (xem trước bản tin) → chunk riêng.
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
@@ -49,6 +53,14 @@ export function App() {
           }
         />
         <Route path="tasks" element={<TasksPage />} />
+        <Route
+          path="habits"
+          element={
+            <Suspense fallback={<p className="text-sm text-slate-400">Đang tải thói quen…</p>}>
+              <HabitsPage />
+            </Suspense>
+          }
+        />
         <Route path="data" element={<DataPage />} />
         <Route
           path="settings"

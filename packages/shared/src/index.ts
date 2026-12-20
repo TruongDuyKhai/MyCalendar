@@ -5,6 +5,7 @@ export * from './schemas/auth';
 export * from './schemas/events';
 export * from './schemas/notes';
 export * from './schemas/tasks';
+export * from './schemas/habits';
 export * from './schemas/settings';
 export * from './schemas/system';
 export * from './wall-date';

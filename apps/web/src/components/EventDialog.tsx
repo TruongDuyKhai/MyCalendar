@@ -312,6 +312,16 @@ export function EventDialog(props: {
           </div>
         </div>
 
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-300">
+          <input
+            type="checkbox"
+            className="size-4 accent-amber-500"
+            checked={draft.countdown}
+            onChange={(e) => set('countdown', e.target.checked)}
+          />
+          ⏳ Đếm ngược (Tổng quan và bản tin sáng)
+        </label>
+
         <Field label="Địa điểm">
           <input
             className={inputClass}

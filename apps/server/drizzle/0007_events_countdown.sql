@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `countdown` integer DEFAULT false NOT NULL;

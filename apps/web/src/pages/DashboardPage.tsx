@@ -1,3 +1,5 @@
+import { CountdownCard } from '../components/CountdownCard';
+import { HabitsCard } from '../components/HabitsCard';
 import { NotesCard } from '../components/NotesCard';
 import { TasksCard } from '../components/TasksCard';
 import { Card, InfoRow, StatusDot } from '../components/ui';
@@ -12,7 +14,7 @@ const ROADMAP = [
   { phase: 'Phase 4', title: 'Sự kiện lặp & âm lịch', done: true },
   { phase: 'Phase 5', title: 'Nhập nhanh bằng tiếng Việt tự nhiên', done: true },
   { phase: 'Phase 6', title: 'Sao lưu, lịch ICS, chạy 24/7 trên VPS', done: true },
-  { phase: 'Phase 7', title: 'Thói quen, nhật ký, tổng kết tuần', done: false },
+  { phase: 'Phase 7', title: 'Đếm ngược, thói quen, tổng kết tuần, tóm tắt AI', done: true },
 ];
 
 export function DashboardPage() {
@@ -36,6 +38,8 @@ export function DashboardPage() {
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <UpcomingEvents className="md:col-span-2" />
         <TasksCard />
+        <HabitsCard />
+        <CountdownCard />
         <NotesCard />
 
         <Card title="Discord bot">
@@ -75,6 +79,10 @@ export function DashboardPage() {
               <InfoRow label="Môi trường" value={data.environment} />
               <InfoRow label="Múi giờ" value={data.timezone} />
               <InfoRow label="Đã chạy" value={formatDuration(data.uptimeSec)} />
+              <InfoRow
+                label="Tóm tắt AI"
+                value={data.ai.configured ? `Gemini · ${data.ai.model}` : 'Chưa cấu hình'}
+              />
             </dl>
           ) : (
             <Skeleton />

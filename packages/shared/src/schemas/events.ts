@@ -62,6 +62,11 @@ const eventFields = {
     .optional(),
   /** Quy tắc lặp; null / bỏ trống = không lặp. */
   recurrence: recurrenceSchema.nullish().transform((v) => v ?? null),
+  /**
+   * Đếm ngược tới lần diễn ra kế tiếp (Tổng quan, bản tin sáng).
+   * Bỏ trống: tạo mới = tắt, sửa = giữ nguyên giá trị cũ (lệnh Discord không gửi trường này).
+   */
+  countdown: z.boolean().optional(),
 };
 
 /** Dữ liệu tạo/sửa sự kiện (sửa = gửi lại toàn bộ). */
@@ -105,6 +110,8 @@ export interface EventDto {
   recurrence: Recurrence | null;
   /** Ngày ('YYYY-MM-DD') các lần bị bỏ của chuỗi lặp */
   exdates: string[];
+  /** Hiện đếm ngược tới lần diễn ra kế tiếp */
+  countdown: boolean;
   /**
    * Sự kiện lặp trong kết quả theo khoảng thời gian: ngày của lần diễn ra này (start/end ở trên là
    * của lần này). null với sự kiện không lặp và khi lấy chính chuỗi (GET /api/events/:id).
@@ -115,6 +122,26 @@ export interface EventDto {
   source: EventSource;
   createdAt: string;
   updatedAt: string;
+}
+
+/** GET /api/events/countdowns: sự kiện bật đếm ngược, theo lần diễn ra kế tiếp. */
+export interface CountdownDto {
+  /** Lần diễn ra kế tiếp (sự kiện lặp: occurrenceDate là ngày của lần đó) */
+  event: EventDto;
+  /** Số ngày còn lại theo lịch: 0 = hôm nay (hoặc đang diễn ra), 1 = ngày mai… */
+  daysLeft: number;
+}
+
+/** Số sự kiện đếm ngược tối đa trả về. */
+export const MAX_COUNTDOWNS = 20;
+/** Chỉ tìm lần diễn ra kế tiếp trong khoảng này (đủ cho sự kiện lặp hằng năm, kể cả âm lịch). */
+export const COUNTDOWN_HORIZON_DAYS = 400;
+
+/** "hôm nay", "ngày mai", "còn 12 ngày" */
+export function formatDaysLeft(daysLeft: number): string {
+  if (daysLeft <= 0) return 'hôm nay';
+  if (daysLeft === 1) return 'ngày mai';
+  return `còn ${daysLeft} ngày`;
 }
 
 /** Thông tin ngắn của sự kiện, dùng khi hiển thị liên kết (ví dụ ghi chú gắn với sự kiện). */

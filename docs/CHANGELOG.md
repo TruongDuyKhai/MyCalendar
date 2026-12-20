@@ -16,6 +16,72 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.8.0] - 2026-12-20: Phase 7: đếm ngược, thói quen, tổng kết tuần, tóm tắt AI (Gemini)
+
+Phạm vi do chủ dự án chọn: AI tóm tắt (key miễn phí của Google AI Studio), đếm ngược + tổng kết tuần, theo dõi thói quen. Nhật ký chưa làm.
+
+### Thêm: Đếm ngược
+
+- Sự kiện có cờ **⏳ Đếm ngược** (ô chọn trong hộp thoại sự kiện). Cột `events.countdown` (migration `0007_events_countdown.sql`).
+- `events.service.countdowns()`: lần diễn ra gần nhất của từng sự kiện đếm ngược (kể cả lặp, lặp âm lịch), số ngày còn lại theo `APP_TIMEZONE`. API `GET /api/events/countdowns`.
+- Web: thẻ **Đếm ngược** trên Tổng quan (`components/CountdownCard.tsx`, ẩn khi không có). Bản tin sáng có mục "⏳ Đếm ngược" (tối đa 5, từ ngày mai trở đi).
+- Sửa sự kiện mà không gửi `countdown` thì giữ nguyên cờ (kể cả sửa "lần này" / "lần này và sau").
+
+### Thêm: Thói quen
+
+- Bảng `habits` (tên, emoji, các thứ trong tuần, ngày bắt đầu, lưu trữ) và `habit_checkins` (một dòng mỗi ngày đã làm, UNIQUE theo thói quen + ngày, xoá theo thói quen). Migration `0008_habits.sql`.
+- `modules/habits/`: `habits.service.ts` (CRUD, đánh dấu / bỏ đánh dấu, thống kê khoảng ngày), `habit-streak.ts` (chuỗi ngày: ngày không có lịch không làm đứt chuỗi, làm thêm vẫn cộng; hôm nay chưa làm chưa tính trượt), `habit-message.ts`, `habits.routes.ts`.
+  - API: `GET/POST /api/habits`, `PATCH/DELETE /api/habits/:id`, `PUT /api/habits/:id/checkins/:date` `{ done }`.
+  - Đánh dấu bù được trong 30 ngày; bù trước ngày bắt đầu thì ngày bắt đầu lùi lại. Tối đa 20 thói quen đang theo dõi.
+- Discord: lệnh `/thoiquen` (danh sách hôm nay + nút đánh dấu), nút `habit:done:<id>:<ngày>` (bấm muộn vẫn ghi đúng ngày). Tổng kết tối có mục "🔁 Thói quen hôm nay" kèm nút; bản tin sáng có một dòng thói quen hôm nay.
+- Web: trang **Thói quen** (`pages/HabitsPage.tsx`, tải riêng một chunk): chuỗi hiện tại, kỷ lục, tỉ lệ 30 ngày, bảng 12 tuần bấm để đánh dấu bù; hộp thoại tạo / sửa / lưu trữ / xoá (`components/HabitDialog.tsx`); thẻ "Thói quen" trên Tổng quan (`components/HabitsCard.tsx`). Hàm thuần `lib/habitGrid.ts`.
+
+### Thêm: Tổng kết tuần
+
+- Loại bản tin mới `weekly`. Nhóm cài đặt `weeklyDigest { enabled, day (1 = T2 … 7 = CN), time, aiSummary }`, mặc định bật, Chủ Nhật 20:00, AI tắt.
+- Nội dung 7 ngày qua (hôm nay và 6 ngày trước): việc đã xong, việc quá hạn (kèm nút ✓), thói quen (đã làm / có lịch, 🏆 khi đủ), số ghi chú mới / được sửa, Hộp thư; 7 ngày tới: lịch theo ngày, việc đến hạn; đếm ngược trong 30 ngày.
+- `dispatchDue` chỉ gửi vào đúng thứ đã chọn; chống trùng bằng `digest_deliveries` như hai bản tin kia.
+- `notes.service.changedBetween()`: ghi chú tạo hoặc sửa trong khoảng thời gian.
+- Web Cài đặt: dòng Tổng kết tuần (thứ, giờ, ô bật AI kèm lời nhắc quyền riêng tư); xem trước / gửi thử có thêm "Tổng kết tuần". `/digest` có thêm lựa chọn này.
+
+### Thêm: Tóm tắt bằng AI (Google Gemini)
+
+- `modules/ai/gemini.ts`: gọi `generateContent` (REST v1beta) bằng `fetch`, key trong header `x-goog-api-key`, timeout 30 giây, bỏ phần "thought", báo lỗi tiếng Việt cho 429 / key sai / model không có / nội dung bị chặn / trả rỗng. Key không bao giờ vào URL, log hay thông báo lỗi.
+- `modules/ai/weekly-prompt.ts`: prompt tiếng Việt từ việc đã xong, quá hạn, thói quen, lịch tuần tới và ghi chú (chữ thuần, mỗi ghi chú tối đa 800 ký tự, tổng tối đa 12.000 ký tự, ưu tiên ghi chú mới sửa). Chỉ dẫn hệ thống dặn coi dữ liệu là nội dung, không phải lệnh.
+- `modules/ai/ai.service.ts`: `weeklySummary()` trả null khi chưa cấu hình, tuần trống (không gọi), hoặc lỗi (ghi log, bản tin vẫn gửi). Cắt còn 700 ký tự. Cache 30 phút theo nội dung prompt, nên xem trước rồi gửi không tốn 2 lượt.
+- `.env`: `GEMINI_API_KEY` (bỏ trống = tắt), `GEMINI_MODEL` (mặc định `gemini-3.5-flash-lite`).
+- `GET /api/system/status` có thêm `ai { configured, provider, model }`; thẻ Hệ thống trên Tổng quan hiện dòng "Tóm tắt AI".
+
+### Sửa khác
+
+- Test "khoá tạm sau 10 lần sai" (10 lần scrypt) được giới hạn 30 giây: chạy chung cả bộ test có lúc quá 5 giây mặc định.
+- Dashboard: lộ trình Phase 7 đánh dấu xong.
+
+### Quyết định kỹ thuật
+
+- Gemini gọi bằng `fetch` thay vì SDK: chỉ cần một endpoint, tránh thêm dependency. Model kiểm tra trên tài liệu Gemini ngày 20/12/2026: `gemini-3.5-flash-lite` là bản ổn định, nằm trong gói miễn phí. Google đổi model thường xuyên nên cho đổi bằng `GEMINI_MODEL`, không cần sửa code.
+- Không gửi `temperature` (tài liệu ghi model này bỏ qua) và không đặt `thinkingConfig` (mặc định đã ở mức tối thiểu); `maxOutputTokens` 1024 để phần "suy nghĩ" không ăn hết chỗ trả lời.
+- AI tắt mặc định: gói miễn phí của Google ghi rõ nội dung có thể được dùng để cải thiện sản phẩm, nên chỉ gửi ghi chú khi chủ dự án tự bật.
+- Chuỗi ngày thói quen tính từ toàn bộ lịch sử ở server (không chỉ 84 ngày gửi về web) để kỷ lục đúng.
+
+### Đã kiểm chứng
+
+- `npm run typecheck` sạch; `npm test`: 176 (shared) + 291 (server) + 50 (web) = 517 test pass. Prettier sạch. `npm run build` không còn cảnh báo chunk lớn.
+- Test mới: đếm ngược (7), chuỗi ngày (6), habits.service (10), API thói quen (2), tin nhắn thói quen (3), nút Discord thói quen (3, interaction giả), Gemini với fetch giả (4), prompt (3), AI service (3), tổng kết tuần (4), env Gemini (1), web habitGrid (3).
+- Server thử production (cổng 3999, DB tạm có sẵn dữ liệu 7.1, nên migration 0008 chạy trên DB cũ), trình duyệt trong app:
+  - Tạo "Tết Nguyên Đán" lặp âm lịch có đếm ngược: thẻ Tổng quan và bản tin sáng hiện "còn 48 ngày (Thứ Bảy, 06/02/2027)".
+  - Tạo 2 thói quen qua hộp thoại (hằng ngày; T2–T6), đánh dấu hôm nay, bù 2 ngày trên bảng: chuỗi 3, kỷ lục 3, 100%. Thẻ Tổng quan "Thói quen · 1/1". Bản tin sáng / tối có mục thói quen.
+  - Cài đặt: đổi Tổng kết tuần sang Thứ Bảy + bật AI, lưu được; xem trước Tổng kết tuần hiện đúng. Không có key nên dòng AI báo chưa cấu hình và bản tin bỏ qua đoạn AI.
+
+### Chưa làm / Lưu ý
+
+- **Chưa gọi Gemini thật** (không dùng key của chủ dự án khi thử): định dạng request / response theo tài liệu và test bằng fetch giả. Lần đầu dùng: đặt `GEMINI_API_KEY`, bật AI trong Cài đặt, bấm "Xem trước" Tổng kết tuần để thử.
+- **Chưa chạy thật trên Discord** (bot tắt khi thử): `/thoiquen`, nút thói quen, `/digest` loại Tổng kết tuần. Cần `npm run discord:register` một lần để Discord thấy lệnh mới và lựa chọn mới.
+- Nhật ký chưa làm (không nằm trong phạm vi đã chọn).
+- Giới hạn lượt gọi gói miễn phí không ghi trong tài liệu cho model này; xem tại aistudio.google.com/rate-limit. Mỗi tuần chỉ gọi khoảng 1–2 lần nên khó chạm giới hạn.
+
+---
+
 ## [0.7.1] - 2026-12-20: Báo lỗi rõ khi trình duyệt không lưu phiên đăng nhập
 
 Chủ dự án báo: trên VPS, đăng nhập xong trang "tải lại" về trang đăng nhập, không có thông báo gì.

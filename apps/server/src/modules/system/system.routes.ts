@@ -30,6 +30,7 @@ export function systemRoutes(ctx: AppContext, runtime: Runtime) {
       discord: runtime.discord.getStatus(),
       scheduler: { jobs: runtime.scheduler.list() },
       notifier: ctx.notifier.name,
+      ai: ctx.services.ai.status(),
     };
     return c.json(body);
   });

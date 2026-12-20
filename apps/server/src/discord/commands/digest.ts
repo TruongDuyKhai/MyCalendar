@@ -7,7 +7,7 @@ import type { SlashCommand } from '../types';
 export const digestCommand: SlashCommand = {
   data: new SlashCommandBuilder()
     .setName('digest')
-    .setDescription('Xem bản tin sáng / tổng kết tối ngay bây giờ')
+    .setDescription('Xem ngay bản tin sáng, tổng kết tối hoặc tổng kết tuần')
     .setContexts(InteractionContextType.Guild, InteractionContextType.BotDM)
     .addStringOption((opt) =>
       opt

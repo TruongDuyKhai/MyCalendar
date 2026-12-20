@@ -30,6 +30,7 @@ const timedEvent: EventDto = {
   reminders: [10, 60],
   recurrence: null,
   exdates: [],
+  countdown: false,
   occurrenceDate: null,
   series: null,
   source: 'web',
@@ -47,10 +48,14 @@ describe('eventDraft', () => {
       color: 'sky',
       reminders: [10, 60],
       recurrence: null,
+      countdown: false,
       allDay: false,
       start: '2026-12-17T10:00',
       end: '2026-12-17T11:30',
     });
+    // Bật đếm ngược trong form → payload mang theo.
+    const on = draftToPayload({ ...draftFromEvent(timedEvent), countdown: true });
+    expect(on).toMatchObject({ countdown: true });
   });
 
   it('báo lỗi khi thiếu tiêu đề hoặc giờ kết thúc không hợp lệ', () => {

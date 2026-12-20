@@ -5,6 +5,7 @@ import { loadEnv } from '../config/env';
 import { createServices, type AppContext, type Runtime } from '../context';
 import { openDatabase, runMigrations } from '../db/client';
 import { disabledDiscordStatus } from '../discord/bot';
+import type { TextModel } from '../modules/ai/gemini';
 import type { WeatherClient } from '../modules/digest/weather';
 import { createSilentLogger } from '../lib/logger';
 import { createConsoleNotifier } from '../notifier/notifier';
@@ -15,6 +16,8 @@ export function createTestContext(
     passwordHash?: string;
     now?: () => Date;
     weather?: WeatherClient;
+    /** Model AI giả lập (mặc định: tắt, test không gọi mạng) */
+    aiModel?: TextModel | null;
     /** Sao lưu: WEBHOOK_BACKUP + fetch giả lập + thư mục tạm (mặc định: không sao lưu) */
     backup?: {
       webhookUrl?: string;
@@ -50,6 +53,7 @@ export function createTestContext(
     ...(options.now ? { now: options.now } : {}),
     // Test không gọi mạng: mặc định thời tiết luôn "không lấy được".
     weather: options.weather ?? { forecast: async () => null },
+    aiModel: options.aiModel ?? null,
   });
   const ctx: AppContext = {
     env,

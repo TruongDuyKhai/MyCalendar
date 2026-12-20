@@ -13,6 +13,13 @@ function isValidTimeZone(tz: string): boolean {
   }
 }
 
+/**
+ * Model mặc định: bản "flash-lite" ổn định, có trong gói miễn phí của Google AI Studio
+ * (kiểm tra tài liệu Gemini ngày 20/12/2026). Google đổi/ngừng model theo thời gian:
+ * khi đó đặt GEMINI_MODEL trong .env, không cần sửa code.
+ */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 const snowflake = z.string().regex(/^\d{17,20}$/, 'phải là ID Discord (17–20 chữ số)');
 
 /** URL webhook Discord: https://discord.com/api/webhooks/<id>/<token> */
@@ -52,6 +59,14 @@ const envSchema = z.object({
   DISCORD_CLIENT_ID: snowflake.optional(),
   DISCORD_OWNER_ID: snowflake.optional(),
   DISCORD_GUILD_ID: snowflake.optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z
+    .string()
+    .regex(
+      /^[a-z0-9][a-z0-9.-]{1,80}$/,
+      'tên model Gemini không hợp lệ (ví dụ gemini-3.5-flash-lite)',
+    )
+    .default(DEFAULT_GEMINI_MODEL),
 });
 
 export interface Env {
@@ -77,6 +92,11 @@ export interface Env {
     clientId: string | null;
     ownerId: string | null;
     guildId: string | null;
+  };
+  /** Tóm tắt bằng AI qua Google Gemini (apiKey null = tắt) */
+  gemini: {
+    apiKey: string | null;
+    model: string;
   };
 }
 
@@ -139,5 +159,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       ownerId: e.DISCORD_OWNER_ID ?? null,
       guildId: e.DISCORD_GUILD_ID ?? null,
     },
+    gemini: { apiKey: e.GEMINI_API_KEY ?? null, model: e.GEMINI_MODEL },
   };
 }

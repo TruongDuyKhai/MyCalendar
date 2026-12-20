@@ -6,6 +6,7 @@ import { nhacCommand } from './nhac';
 import { noteCommand } from './note';
 import { pingCommand } from './ping';
 import { taskCommand } from './task';
+import { thoiquenCommand } from './thoiquen';
 import { todayCommand } from './today';
 import { weekCommand } from './week';
 
@@ -17,6 +18,7 @@ export const commands: SlashCommand[] = [
   eventCommand,
   noteCommand,
   taskCommand,
+  thoiquenCommand,
   digestCommand,
   amlichCommand,
   pingCommand,

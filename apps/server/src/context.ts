@@ -9,6 +9,9 @@ import { createBackupService, type BackupService } from './modules/backup/backup
 import { createDigestService, type DigestService } from './modules/digest/digest.service';
 import { createWeatherClient, type WeatherClient } from './modules/digest/weather';
 import { createEventsService, type EventsService } from './modules/events/events.service';
+import { createAiService, type AiService } from './modules/ai/ai.service';
+import { createGeminiModel, type TextModel } from './modules/ai/gemini';
+import { createHabitsService, type HabitsService } from './modules/habits/habits.service';
 import { createIcsService, type IcsService } from './modules/ics/ics.service';
 import { createNotesService, type NotesService } from './modules/notes/notes.service';
 import { createQuickService, type QuickService } from './modules/quick/quick.service';
@@ -27,6 +30,8 @@ export interface Services {
   reminders: RemindersService;
   notes: NotesService;
   tasks: TasksService;
+  habits: HabitsService;
+  ai: AiService;
   settings: SettingsService;
   digest: DigestService;
   quick: QuickService;
@@ -70,6 +75,8 @@ export function createServices(deps: {
   now?: () => Date;
   /** Nguồn thời tiết giả lập cho test (mặc định: Open-Meteo) */
   weather?: WeatherClient;
+  /** Model AI giả lập cho test (mặc định: Gemini nếu có GEMINI_API_KEY, không thì tắt) */
+  aiModel?: TextModel | null;
 }): Services {
   const { env, logger, db } = deps;
   const clock = deps.now ? { now: deps.now } : {};
@@ -92,10 +99,26 @@ export function createServices(deps: {
     notes,
     ...clock,
   });
+  const habits = createHabitsService({
+    db,
+    logger: logger.child({ module: 'habits' }),
+    timezone: env.timezone,
+    ...clock,
+  });
   const settings = createSettingsService({
     db,
     logger: logger.child({ module: 'settings' }),
     ...clock,
+  });
+  const ai = createAiService({
+    model:
+      deps.aiModel !== undefined
+        ? deps.aiModel
+        : env.gemini.apiKey
+          ? createGeminiModel({ apiKey: env.gemini.apiKey, model: env.gemini.model })
+          : null,
+    logger: logger.child({ module: 'ai' }),
+    ...(deps.now ? { now: () => deps.now!().getTime() } : {}),
   });
   const weather =
     deps.weather ??
@@ -117,6 +140,8 @@ export function createServices(deps: {
     }),
     notes,
     tasks,
+    habits,
+    ai,
     settings,
     digest: createDigestService({
       db,
@@ -125,6 +150,8 @@ export function createServices(deps: {
       events,
       tasks,
       notes,
+      habits,
+      ai,
       settings,
       weather,
       ...clock,

@@ -1,10 +1,14 @@
 import {
+  COUNTDOWN_HORIZON_DAYS,
   DEFAULT_EVENT_DURATION_MINUTES,
   DEFAULT_REMINDERS_ALL_DAY,
   DEFAULT_REMINDERS_TIMED,
   eventPayloadSchema,
   isOccurrenceDate,
+  MAX_COUNTDOWNS,
   recurrenceProblem,
+  wallDaysBetween,
+  type CountdownDto,
   type EventDto,
   type EventEditScope,
   type EventPayload,
@@ -57,6 +61,8 @@ interface NormalizedEvent {
   endAt: Date;
   reminderOffsets: number[];
   recurrence: Recurrence | null;
+  /** undefined = không gửi (tạo mới: tắt, sửa: giữ giá trị cũ) */
+  countdown: boolean | undefined;
 }
 
 export function createEventsService(deps: EventsServiceDeps) {
@@ -86,6 +92,7 @@ export function createEventsService(deps: EventsServiceDeps) {
       reminders: [...row.reminderOffsets].sort((a, b) => a - b),
       recurrence: row.recurrence,
       exdates: row.recurrence ? [...row.exdates].sort() : [],
+      countdown: row.countdown,
       occurrenceDate: row.recurrence && occ ? occ.date : null,
       series: row.recurrence
         ? {
@@ -160,6 +167,7 @@ export function createEventsService(deps: EventsServiceDeps) {
       endAt: new Date(endAt),
       reminderOffsets,
       recurrence: p.recurrence,
+      countdown: p.countdown,
     };
   }
 
@@ -287,6 +295,34 @@ export function createEventsService(deps: EventsServiceDeps) {
       return toDto(findRow(id));
     },
 
+    /**
+     * Sự kiện bật đếm ngược, mỗi sự kiện lấy lần diễn ra kế tiếp chưa kết thúc (sự kiện lặp: tìm
+     * trong COUNTDOWN_HORIZON_DAYS ngày tới). Gần nhất trước.
+     */
+    countdowns(limit: number = MAX_COUNTDOWNS): CountdownDto[] {
+      const nowMs = now().getTime();
+      const today = service.today();
+      const horizonMs = startOfWallDate(addDaysToWallDate(today, COUNTDOWN_HORIZON_DAYS), tz);
+      const rows = db.select().from(events).where(eq(events.countdown, true)).all();
+      const result: CountdownDto[] = [];
+      for (const row of rows) {
+        const toMs = row.recurrence ? horizonMs : Number.MAX_SAFE_INTEGER;
+        const next = expandEvent(row, nowMs, toMs, tz).sort((a, b) => a.startMs - b.startMs)[0];
+        if (!next) continue;
+        const event = toDto(row, next);
+        result.push({
+          event,
+          daysLeft: Math.max(0, wallDaysBetween(today, event.start.slice(0, 10))),
+        });
+      }
+      return result
+        .sort(
+          (a, b) =>
+            Date.parse(a.event.startAt) - Date.parse(b.event.startAt) || a.event.id - b.event.id,
+        )
+        .slice(0, limit);
+    },
+
     /** Thông tin ngắn của các sự kiện theo id (id không tồn tại thì bỏ qua). */
     refs(ids: readonly number[]): Map<number, EventRef> {
       const unique = [...new Set(ids)];
@@ -305,7 +341,13 @@ export function createEventsService(deps: EventsServiceDeps) {
       const ts = now();
       const row = db
         .insert(events)
-        .values({ ...data, source, createdAt: ts, updatedAt: ts })
+        .values({
+          ...data,
+          countdown: data.countdown ?? false,
+          source,
+          createdAt: ts,
+          updatedAt: ts,
+        })
         .returning()
         .all()[0];
       if (!row) throw new Error('Không tạo được sự kiện');
@@ -319,7 +361,13 @@ export function createEventsService(deps: EventsServiceDeps) {
       const data = normalize(input);
       // Đổi quy tắc lặp hoặc bỏ lặp thì danh sách lần bị bỏ không còn ý nghĩa.
       const sameRule = JSON.stringify(old.recurrence) === JSON.stringify(data.recurrence);
-      return toDto(saveRow(id, { ...data, exdates: sameRule ? old.exdates : [] }));
+      return toDto(
+        saveRow(id, {
+          ...data,
+          countdown: data.countdown ?? old.countdown,
+          exdates: sameRule ? old.exdates : [],
+        }),
+      );
     },
 
     /**
@@ -339,13 +387,16 @@ export function createEventsService(deps: EventsServiceDeps) {
       const row = findRow(id);
       assertOccurrence(row, date);
       const data = normalize(input);
+      const countdown = data.countdown ?? row.countdown;
       return db.transaction(() => {
         if (scope === 'this') {
           saveRow(id, { exdates: [...new Set([...row.exdates, date])] });
-          return service.create({ ...input, recurrence: null }, row.source);
+          return service.create({ ...input, recurrence: null, countdown }, row.source);
         }
-        if (!truncateBefore(row, date)) return toDto(saveRow(id, { ...data, exdates: [] }));
-        return service.create(input, row.source);
+        if (!truncateBefore(row, date)) {
+          return toDto(saveRow(id, { ...data, countdown, exdates: [] }));
+        }
+        return service.create({ ...input, countdown }, row.source);
       });
     },
 
@@ -387,6 +438,7 @@ export function createEventsService(deps: EventsServiceDeps) {
         .insert(events)
         .values({
           ...data,
+          countdown: data.countdown ?? false,
           exdates,
           icsUid: extra.icsUid,
           source: 'ics',

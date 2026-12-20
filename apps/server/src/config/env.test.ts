@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EnvError, loadEnv } from './env';
+import { DEFAULT_GEMINI_MODEL, EnvError, loadEnv } from './env';
 import { ROOT_DIR } from './paths';
 
 describe('loadEnv', () => {
@@ -43,5 +43,13 @@ describe('loadEnv', () => {
 
   it('validate định dạng ID Discord', () => {
     expect(() => loadEnv({ DISCORD_OWNER_ID: 'abc' })).toThrow(/DISCORD_OWNER_ID/);
+  });
+
+  it('Gemini: tắt khi chưa có key, model mặc định, đổi được model', () => {
+    expect(loadEnv({}).gemini).toEqual({ apiKey: null, model: DEFAULT_GEMINI_MODEL });
+    expect(
+      loadEnv({ GEMINI_API_KEY: ' k ', GEMINI_MODEL: 'gemini-3.1-flash-lite' }).gemini,
+    ).toEqual({ apiKey: 'k', model: 'gemini-3.1-flash-lite' });
+    expect(() => loadEnv({ GEMINI_MODEL: 'models/../x' })).toThrow(/GEMINI_MODEL/);
   });
 });

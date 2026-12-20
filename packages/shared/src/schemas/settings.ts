@@ -16,6 +16,16 @@ export const digestSettingsSchema = z.object({
 });
 export type DigestSettings = z.infer<typeof digestSettingsSchema>;
 
+/** Tổng kết tuần: gửi một lần mỗi tuần vào thứ `day` (1 = Thứ Hai … 7 = Chủ Nhật). */
+export const weeklyDigestSettingsSchema = z.object({
+  enabled: z.boolean(),
+  day: z.number().int().min(1, 'Thứ từ 1 (T2) đến 7 (CN)').max(7, 'Thứ từ 1 (T2) đến 7 (CN)'),
+  time: timeOfDay,
+  /** Thêm đoạn tóm tắt bằng AI (cần GEMINI_API_KEY). Gửi nội dung ghi chú trong tuần cho Google. */
+  aiSummary: z.boolean(),
+});
+export type WeeklyDigestSettings = z.infer<typeof weeklyDigestSettingsSchema>;
+
 /** Thời tiết trong bản tin (Open-Meteo, không cần API key). */
 export const weatherSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -32,6 +42,7 @@ export type WeatherSettings = z.infer<typeof weatherSettingsSchema>;
 export const settingsSchemas = {
   morningDigest: digestSettingsSchema,
   eveningDigest: digestSettingsSchema,
+  weeklyDigest: weeklyDigestSettingsSchema,
   weather: weatherSettingsSchema,
 };
 
@@ -40,6 +51,8 @@ export interface AppSettings {
   morningDigest: DigestSettings;
   /** Tổng kết tối: việc đã xong / còn lại hôm nay, lịch và việc ngày mai */
   eveningDigest: DigestSettings;
+  /** Tổng kết tuần: việc đã xong, ghi chú, thói quen, tuần tới, tóm tắt AI */
+  weeklyDigest: WeeklyDigestSettings;
   weather: WeatherSettings;
 }
 export type SettingsKey = keyof AppSettings;
@@ -48,6 +61,8 @@ export const SETTINGS_KEYS = Object.keys(settingsSchemas) as SettingsKey[];
 export const SETTINGS_DEFAULTS: AppSettings = {
   morningDigest: { enabled: true, time: '07:00' },
   eveningDigest: { enabled: true, time: '21:00' },
+  // AI tắt mặc định: chỉ gửi ghi chú cho Google khi chủ sở hữu chủ động bật.
+  weeklyDigest: { enabled: true, day: 7, time: '20:00', aiSummary: false },
   weather: { enabled: false, locationName: 'Hà Nội', latitude: 21.0285, longitude: 105.8542 },
 };
 
@@ -55,6 +70,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
 export const settingsPatchSchema = z.strictObject({
   morningDigest: digestSettingsSchema.partial().optional(),
   eveningDigest: digestSettingsSchema.partial().optional(),
+  weeklyDigest: weeklyDigestSettingsSchema.partial().optional(),
   weather: weatherSettingsSchema.partial().optional(),
 });
 export type SettingsPatch = z.input<typeof settingsPatchSchema>;
@@ -76,12 +92,13 @@ export const WEATHER_LOCATIONS: readonly { name: string; latitude: number; longi
   { name: 'Buôn Ma Thuột', latitude: 12.6667, longitude: 108.05 },
 ];
 
-/** morning: bản tin sáng · evening: tổng kết tối */
-export const DIGEST_KINDS = ['morning', 'evening'] as const;
+/** morning: bản tin sáng · evening: tổng kết tối · weekly: tổng kết tuần */
+export const DIGEST_KINDS = ['morning', 'evening', 'weekly'] as const;
 export type DigestKind = (typeof DIGEST_KINDS)[number];
 export const DIGEST_LABELS: Record<DigestKind, string> = {
   morning: 'Bản tin sáng',
   evening: 'Tổng kết tối',
+  weekly: 'Tổng kết tuần',
 };
 
 /** GET /api/digest/preview?kind=… · POST /api/digest/send { kind } */

@@ -24,6 +24,9 @@ export function eventsRoutes(ctx: AppContext) {
     return c.json(svc.upcoming(q.days));
   });
 
+  /** Sự kiện bật đếm ngược (khai báo trước '/:id'). */
+  r.get('/countdowns', (c) => c.json(svc.countdowns()));
+
   r.get('/:id', (c) => c.json(svc.get(parseIdParam(c.req.param('id')))));
 
   // Service tự validate payload bằng eventPayloadSchema (dùng chung với lệnh Discord).
