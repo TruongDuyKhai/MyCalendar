@@ -31,6 +31,12 @@ export function quickUndoAction(r: QuickCreateResult): NotifyAction {
   return { id: `quick:undo:${r.kind}:${id}`, label: '↩️ Hoàn tác' };
 }
 
+/** Tin DM được tự hiểu thành lịch / việc: đổi ý, xoá lịch / việc và lưu nguyên văn thành ghi chú. */
+export function quickKeepAsNoteAction(r: QuickCreateResult): NotifyAction {
+  const id = r.kind === 'event' ? r.event.id : r.task.id;
+  return { id: `quick:keep:${r.kind}:${id}`, label: '📝 Giữ làm ghi chú' };
+}
+
 /**
  * Nhãn nút gợi ý dưới tin lưu nhanh trong DM khi câu có thời gian ("⏰ Lịch · Ngày mai 09:00");
  * null nếu câu không có ngày/giờ hoặc không còn tiêu đề.

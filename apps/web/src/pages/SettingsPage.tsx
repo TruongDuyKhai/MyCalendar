@@ -116,6 +116,28 @@ function SettingsForm(props: { initial: AppSettings }) {
         </div>
       </Card>
 
+      <Card title="Tin nhắn DM cho bot">
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
+          <input
+            type="checkbox"
+            className="size-4 accent-amber-500"
+            checked={form.dmCapture.autoCreate}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                dmCapture: { ...f.dmCapture, autoCreate: e.target.checked },
+              }))
+            }
+          />
+          Tự hiểu tin có ngày giờ thành lịch / việc
+        </label>
+        <p className="mt-2 text-xs text-slate-500">
+          Bật: nhắn "mai 9h họp nhóm" là bot tạo luôn sự kiện, kèm nút Hoàn tác và "📝 Giữ làm ghi
+          chú". Tin không có thời gian, tin có #tag hoặc bắt đầu bằng <code>!</code> vẫn lưu vào Hộp
+          thư. Tắt: mọi tin đều lưu vào Hộp thư, kèm nút "⏰ Thành lịch" để tự chuyển.
+        </p>
+      </Card>
+
       <Card title="Thời tiết trong bản tin">
         <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
           <input

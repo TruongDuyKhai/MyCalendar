@@ -48,6 +48,7 @@ export function createSettingsService(deps: SettingsServiceDeps) {
       morningDigest: group('morningDigest').value,
       eveningDigest: group('eveningDigest').value,
       weeklyDigest: group('weeklyDigest').value,
+      dmCapture: group('dmCapture').value,
       weather: group('weather').value,
     };
   }

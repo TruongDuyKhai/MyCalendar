@@ -26,6 +26,16 @@ export const weeklyDigestSettingsSchema = z.object({
 });
 export type WeeklyDigestSettings = z.infer<typeof weeklyDigestSettingsSchema>;
 
+/** Tin nhắn DM gửi cho bot. */
+export const dmCaptureSettingsSchema = z.object({
+  /**
+   * true: câu có ngày giờ rõ ràng ("mai 9h họp nhóm") thì tạo luôn lịch / việc.
+   * false: luôn lưu thành ghi chú Hộp thư, kèm nút gợi ý "⏰ Thành lịch".
+   */
+  autoCreate: z.boolean(),
+});
+export type DmCaptureSettings = z.infer<typeof dmCaptureSettingsSchema>;
+
 /** Thời tiết trong bản tin (Open-Meteo, không cần API key). */
 export const weatherSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -43,6 +53,7 @@ export const settingsSchemas = {
   morningDigest: digestSettingsSchema,
   eveningDigest: digestSettingsSchema,
   weeklyDigest: weeklyDigestSettingsSchema,
+  dmCapture: dmCaptureSettingsSchema,
   weather: weatherSettingsSchema,
 };
 
@@ -53,6 +64,8 @@ export interface AppSettings {
   eveningDigest: DigestSettings;
   /** Tổng kết tuần: việc đã xong, ghi chú, thói quen, tuần tới, tóm tắt AI */
   weeklyDigest: WeeklyDigestSettings;
+  /** Tin nhắn DM: tự tạo lịch / việc hay lưu ghi chú */
+  dmCapture: DmCaptureSettings;
   weather: WeatherSettings;
 }
 export type SettingsKey = keyof AppSettings;
@@ -63,6 +76,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   eveningDigest: { enabled: true, time: '21:00' },
   // AI tắt mặc định: chỉ gửi ghi chú cho Google khi chủ sở hữu chủ động bật.
   weeklyDigest: { enabled: true, day: 7, time: '20:00', aiSummary: false },
+  dmCapture: { autoCreate: true },
   weather: { enabled: false, locationName: 'Hà Nội', latitude: 21.0285, longitude: 105.8542 },
 };
 
@@ -71,6 +85,7 @@ export const settingsPatchSchema = z.strictObject({
   morningDigest: digestSettingsSchema.partial().optional(),
   eveningDigest: digestSettingsSchema.partial().optional(),
   weeklyDigest: weeklyDigestSettingsSchema.partial().optional(),
+  dmCapture: dmCaptureSettingsSchema.partial().optional(),
   weather: weatherSettingsSchema.partial().optional(),
 });
 export type SettingsPatch = z.input<typeof settingsPatchSchema>;

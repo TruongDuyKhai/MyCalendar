@@ -147,7 +147,7 @@ Quy tắc:
 | `reminder_deliveries`                     | 1 ✅  | Nhật ký gửi: (event_id, offset_minutes, occurrence_start) UNIQUE = khoá chống trùng; fire_at, status, attempts                                                                                                                                                                                      |
 | `notes`, `tags`, `note_tags`, `notes_fts` | 2 ✅  | Ghi chú markdown (pinned, inbox, event_id → events ON DELETE SET NULL, source) + tag dùng chung + chỉ mục FTS5                                                                                                                                                                                      |
 | `tasks`                                   | 3 ✅  | Việc cần làm: priority, due_at + due_has_time, remind_at, remind_sent_at, remind_attempts, completed_at, source. Phase 4: `recurrence` (JSON)                                                                                                                                                       |
-| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weeklyDigest` (Phase 7), `weather`): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                                                                         |
+| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weeklyDigest` (Phase 7), `dmCapture` (0.8.1), `weather`): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                                                    |
 | `digest_deliveries`                       | 3 ✅  | Nhật ký gửi bản tin: (kind, date) UNIQUE = mỗi bản tin mỗi ngày gửi đúng 1 lần; status, attempts, last_error. kind: `morning`, `evening`, `weekly` (Phase 7)                                                                                                                                        |
 | `habits`, `habit_checkins`                | 7 ✅  | Thói quen: name, emoji, weekdays (JSON 1–7), start_date, archived_at. Check-in: (habit_id, date) UNIQUE, habit_id → habits ON DELETE CASCADE                                                                                                                                                        |
 
@@ -237,6 +237,10 @@ Sao lưu / khôi phục theo đúng cơ chế và định dạng của `template
 - **Nút check-in** `habit:done:<id>:<YYYY-MM-DD>`: mang theo ngày, nên bấm nút của tổng kết tối sau nửa đêm vẫn ghi cho ngày cũ (trong giới hạn bù 30 ngày).
 - **Tổng kết tuần** (`digest.service` loại `weekly`): cùng bộ máy gửi với bản tin sáng / tối (giờ trong cài đặt, gửi bù 3 giờ, `digest_deliveries` chống trùng), thêm điều kiện `isoWeekday(hôm nay) = day`.
 - **AI** (`modules/ai/`): `TextModel` là giao diện chung (`gemini.ts` là bản thật, test dùng bản giả qua `createTestContext({ aiModel })`). Chỉ `ai.service` dựng prompt và quyết định có gọi hay không; digest chỉ nhận lại đoạn văn hoặc null. Lỗi AI không bao giờ làm hỏng bản tin.
+
+### Tin DM tự hiểu (0.8.1)
+
+`discord/capture.ts` quyết định một tin DM là lịch / việc hay ghi chú. Phân tích câu dùng chung `quick.service` (cùng bộ đọc với `/nhac` và ô nhập nhanh trên web); quy tắc "đủ rõ để tự tạo" là hàm thuần `shouldAutoCreate`. Đổi ý bằng nút `quick:keep`: `quick.service.toNote` xoá lịch / việc và lưu nguyên văn (đọc từ tin gốc qua `fetchReference`) trong một transaction.
 
 ## 8. Notifier
 

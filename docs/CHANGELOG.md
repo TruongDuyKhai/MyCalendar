@@ -16,6 +16,39 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.8.1] - 2026-12-20: Nhắn DM là bot tự tạo lịch / việc, lệnh /dontin dọn tin của bot
+
+Theo yêu cầu chủ dự án: nhắn tin cho bot là tự hiểu, không cần gõ lệnh; thêm lệnh dọn tin nhắn của bot trong DM.
+
+### Thêm: tin DM tự hiểu thành lịch / việc
+
+- `discord/capture.ts`: tin DM có ngày giờ rõ ràng được tạo luôn thành sự kiện / việc (giống `/nhac`, việc chỉ có ngày cũng nhắc lúc 08:00).
+  - Tin trả lời có nút **↩️ Hoàn tác** và **📝 Giữ làm ghi chú** (xoá lịch / việc vừa tạo, lưu nguyên văn tin nhắn vào Hộp thư).
+  - "Đủ rõ" (`shouldAutoCreate`): có tiêu đề và ngày, không có `#tag`; và hoặc ghi rõ loại ("việc: …"), hoặc có giờ / lặp lại / nhắc trước, hoặc ngày khác hôm nay. "hôm nay mệt quá" vẫn là ghi chú.
+  - Vẫn lưu thành ghi chú như cũ khi: không có thời gian, có `#tag`, bắt đầu bằng `!` (dấu `!` bị bỏ), dài hơn 300 ký tự, hoặc tạo lỗi (kèm lý do).
+- `quick.service.toNote()`: xoá lịch / việc và tạo ghi chú trong một transaction. Nút `quick:keep:<event|task>:<id>` đọc nguyên văn từ tin nhắn gốc mà bot trả lời (`fetchReference`); tin gốc đã bị xoá thì dùng tiêu đề.
+- Cài đặt mới `dmCapture { autoCreate }` (mặc định bật). Web: thẻ **Tin nhắn DM cho bot** trong Cài đặt; tắt thì quay về cách cũ (ghi chú + nút "⏰ Thành lịch").
+
+### Thêm: lệnh /dontin
+
+- `discord/commands/dontin.ts` + `discord/dm-cleanup.ts`: xoá tin nhắn của bot trong DM. Phạm vi: cũ hơn hôm nay (mặc định, giữ tin hôm nay), cũ hơn 7 ngày, tất cả.
+  - Bỏ qua tin đã ghim. Trả lời riêng (ephemeral), cập nhật tiến độ mỗi 20 tin.
+  - Mỗi lần chạy duyệt tối đa 1.000 tin, xoá tối đa 300 tin; còn nữa thì báo chạy lại.
+  - Chỉ dùng được trong DM với bot. Discord không cho bot xoá tin của người dùng trong DM, và DM không có xoá hàng loạt, nên xoá từng tin.
+
+### Đã kiểm chứng
+
+- `npm run typecheck` sạch; `npm test`: 176 + 301 + 50 = 527 test pass.
+- Test mới: `discord/capture.test.ts` (6: quy tắc tự hiểu, tạo sự kiện thật qua service, các trường hợp vẫn lưu ghi chú, nút Giữ làm ghi chú kể cả khi tin gốc đã bị xoá), `discord/dm-cleanup.test.ts` (4: lọc tin của bot / ghim / lỗi, nhiều trang, giới hạn xoá và duyệt).
+- Server thử (cổng 3999): thẻ cài đặt hiện đúng, tắt rồi lưu thì `/api/settings` trả `dmCapture.autoCreate = false`.
+
+### Chưa làm / Lưu ý
+
+- Chưa chạy thật trên Discord (bot tắt khi thử): tin DM, nút Giữ làm ghi chú, `/dontin` mới test bằng tin nhắn / interaction giả.
+- Cần chạy `npm run discord:register` một lần để Discord thấy `/dontin`.
+
+---
+
 ## [0.8.0] - 2026-12-20: Phase 7: đếm ngược, thói quen, tổng kết tuần, tóm tắt AI (Gemini)
 
 Phạm vi do chủ dự án chọn: AI tóm tắt (key miễn phí của Google AI Studio), đếm ngược + tổng kết tuần, theo dõi thói quen. Nhật ký chưa làm.

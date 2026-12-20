@@ -9,6 +9,7 @@ import {
   type QuickKind,
   type QuickParse,
   type QuickTaskOptions,
+  type NoteDto,
 } from '@mc/shared';
 import type { Db } from '../../db/client';
 import { badRequest, fromZodError } from '../../lib/errors';
@@ -29,7 +30,7 @@ export interface QuickServiceDeps {
   timezone: string;
   events: Pick<EventsService, 'create' | 'remove'>;
   tasks: Pick<TasksService, 'create' | 'remove'>;
-  notes: Pick<NotesService, 'get' | 'remove'>;
+  notes: Pick<NotesService, 'get' | 'remove' | 'quickCapture'>;
   now?: () => Date;
 }
 
@@ -103,6 +104,20 @@ export function createQuickService(deps: QuickServiceDeps) {
         deps.notes.remove(noteId);
         logger.info({ noteId }, 'Đã chuyển ghi chú thành lịch / việc');
         return result;
+      });
+    },
+
+    /**
+     * Đổi ý sau khi tin DM được tự hiểu thành lịch / việc: xoá lịch / việc đó và lưu
+     * `text` (nguyên văn tin nhắn) thành ghi chú Hộp thư (một transaction).
+     */
+    toNote(kind: QuickKind, id: number, text: string): NoteDto {
+      return db.transaction(() => {
+        if (kind === 'event') deps.events.remove(id);
+        else deps.tasks.remove(id);
+        const note = deps.notes.quickCapture(text, 'discord');
+        logger.info({ kind, id, noteId: note.id }, 'Đã đổi lịch / việc nhập nhanh thành ghi chú');
+        return note;
       });
     },
 
