@@ -477,8 +477,9 @@ const RE_KIND_COLON = rx(
   `^\\s*(?<k>${alt(['việc', 'todo', 'task', 'cần làm', 'nhớ', 'sự kiện', 'lịch', 'event', 'hẹn'])})\\s*[:：]\\s*`,
 );
 const RE_KIND_WORD = rx(`^\\s*(?<k>${alt(['todo', 'task', 'event', 'nhớ'])})\\s+(?=\\S)`);
+/** "nhắc …" ở đầu câu, hoặc ngay sau cụm thời gian đã hiểu ("30p nữa nhắc đi tắm"). */
 const RE_NHAC_PREFIX = rx(
-  `^\\s*${alt(['nhắc'])}(?:\\s+${alt(['tôi', 'mình', 'em', 'anh', 'chị'])})?\\s*[:：]?\\s+(?!${alt(['trước', 'sớm', 'đúng giờ'])}${E})(?=\\S)`,
+  `^[\\s\\0]*${alt(['nhắc'])}(?:\\s+${alt(['tôi', 'mình', 'em', 'anh', 'chị'])})?\\s*[:：]?\\s+(?!${alt(['trước', 'sớm', 'đúng giờ'])}${E})(?=\\S)`,
 );
 
 const RE_REMIND = rx(
@@ -532,8 +533,17 @@ const RE_CLOCK_SIDE = new RegExp(
   'u',
 );
 
+/** "sau 30p", "30p nữa", "30p sau" (không tính "30p sau đó / sau khi / sau giờ làm"). */
 const RE_RELATIVE = rx(
-  `${B}(?:(?<sau>${alt(['sau'])})\\s+)?(?<n>${NUM})\\s*(?<u>${UNIT_ALL})(?:\\s*(?<half>${alt(['rưỡi'])}))?(?:\\s+(?<nua>${alt(['nữa'])}))?${E}`,
+  `${B}(?:(?<sau>${alt(['sau'])})\\s+)?(?<n>${NUM})\\s*(?<u>${UNIT_ALL})(?:\\s*(?<half>${alt(['rưỡi'])}))?(?:\\s+(?:(?<nua>${alt(['nữa'])})|(?<sau2>${alt(['sau'])})(?!\\s+${alt(['đó', 'đấy', 'khi', 'này', 'nữa', 'giờ', 'buổi', 'bữa', 'cùng'])}${E})))?${E}`,
+);
+/**
+ * Ngay trước "N đơn vị sau" là chữ chỉ ngày / giờ thì đó là ngày giờ, không phải khoảng thời gian:
+ * "thứ 6 tuần sau", "ngày 3 tháng sau", "tháng 3 năm sau", "25/12 năm sau", "lúc 9h sau đó".
+ */
+const RE_RELATIVE_SAU_BLOCK = new RegExp(
+  `(?:(?<![${LN}])${alt(['thứ', 'ngày', 'mùng', 'mồng', 'hôm', 'tuần', 'tháng', 'năm', 'lúc', 'vào', 'từ', 'đến', 'tới'])}|\\d\\s*[/.:-])\\s*$`,
+  'u',
 );
 const RE_PERIOD_AHEAD = new RegExp(`^\\s+${PERIOD_ANY}${E}`, 'u');
 
@@ -612,6 +622,14 @@ function ruleKind(st: State) {
   // "nhắc tôi …": muốn được nhắc đúng lúc → việc cần làm có giờ nhắc.
   apply(st, RE_NHAC_PREFIX, 'kind', () => {
     st.explicitKind = 'task';
+    return true;
+  });
+}
+
+/** "30p nữa nhắc đi tắm", "mai 9h nhắc gọi mẹ": bỏ chữ "nhắc" đứng sau cụm thời gian. */
+function ruleNhacAfterTime(st: State) {
+  apply(st, RE_NHAC_PREFIX, 'kind', () => {
+    st.explicitKind ??= 'task';
     return true;
   });
 }
@@ -798,7 +816,8 @@ function ruleTimeRange(st: State) {
 
 function ruleRelative(st: State) {
   apply(st, RE_RELATIVE, 'time', (g, m) => {
-    if (st.date || (!g.sau && !g.nua)) return false;
+    if (st.date || (!g.sau && !g.nua && !g.sau2)) return false;
+    if (g.sau2 && RE_RELATIVE_SAU_BLOCK.test(st.text.slice(0, m.index))) return false;
     const unit = unitOf(g.u);
     const n = numberOf(g.n);
     if (!unit || n === null || n <= 0) return false;
@@ -1164,6 +1183,7 @@ export function parseQuick(input: string, options: QuickParseOptions): QuickPars
   ruleTimes(st);
   rulePeriodAlone(st);
   ruleDeadline(st);
+  ruleNhacAfterTime(st);
 
   // Buổi: áp vào giờ chưa rõ sáng/chiều, hoặc lấy giờ mặc định của buổi.
   const period = st.period ?? st.rec?.period ?? null;

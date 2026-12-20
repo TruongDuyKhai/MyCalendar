@@ -38,6 +38,7 @@ describe('tin DM: tự hiểu thành lịch / việc', () => {
     expect(ok('thứ 6 đi chợ')).toBe(true);
     expect(ok('hôm nay 15h gọi mẹ')).toBe(true);
     expect(ok('mỗi sáng 7h uống thuốc')).toBe(true);
+    expect(ok('30p sau nhắc đi tắm')).toBe(true);
     expect(ok('hôm nay mệt quá')).toBe(false);
     expect(ok('ý tưởng viết blog')).toBe(false);
     expect(ok('mai 9h họp nhóm #congviec')).toBe(false);

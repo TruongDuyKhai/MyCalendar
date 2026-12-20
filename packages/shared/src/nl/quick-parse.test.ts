@@ -145,6 +145,17 @@ describe('parseQuick: tương đối, khoảng, thời lượng', () => {
     ['2 tiếng nữa uống thuốc', { title: 'Uống thuốc', kind: 'task', time: '12:00' }],
     ['nửa tiếng nữa ra ngoài', { title: 'Ra ngoài', time: '10:30' }],
     ['sau 15 phút tắt bếp', { title: 'Tắt bếp', time: '10:15' }],
+    ['30p sau nhắc đi tắm', { title: 'Đi tắm', kind: 'task', date: '2026-12-17', time: '10:30' }],
+    ['nhắc đi tắm 30p sau', { title: 'Đi tắm', kind: 'task', time: '10:30' }],
+    ['2 tiếng sau gọi mẹ', { title: 'Gọi mẹ', kind: 'task', time: '12:00' }],
+    ['nửa tiếng sau ra ngoài', { title: 'Ra ngoài', time: '10:30' }],
+    ['3 ngày sau nộp bài', { title: 'Nộp bài', date: '2026-12-20', time: null }],
+    ['30 phút nữa nhắc gọi mẹ', { title: 'Gọi mẹ', kind: 'task', time: '10:30' }],
+    ['mai 9h nhắc gọi mẹ', { title: 'Gọi mẹ', kind: 'task', date: '2026-12-18', time: '09:00' }],
+    // "N … sau" là ngày giờ, không phải khoảng thời gian
+    ['thứ sáu tuần sau đi khám', { title: 'Đi khám', date: '2026-12-25' }],
+    ['ngày 3 tháng sau trả nợ', { title: 'Trả nợ', date: '2027-01-03' }],
+    ['học 2 tiếng sau giờ làm', { date: null, durationMinutes: 120 }],
     ['14 tiếng nữa', { date: '2026-12-18', time: '00:00' }],
     ['họp 9h-11h mai', { title: 'Họp', date: '2026-12-18', time: '09:00', endTime: '11:00' }],
     [
@@ -166,6 +177,14 @@ describe('parseQuick: tương đối, khoảng, thời lượng', () => {
     ['28-30/12 đi Sa Pa', { title: 'Đi Sa Pa', date: '2026-12-28', endDate: '2026-12-30' }],
     ['du lịch từ 30/12 đến 2/1', { title: 'Du lịch', date: '2026-12-30', endDate: '2027-01-02' }],
   ]);
+});
+
+describe('parseQuick: "N … sau" chặn khi đứng sau chữ chỉ ngày', () => {
+  it('không hiểu thành N năm / N tháng nữa', () => {
+    expect(q('tháng 3 năm sau đi Nhật').date).not.toBe('2029-12-17');
+    expect(q('25/12 năm sau').date).not.toBe('2038-12-17');
+    expect(q('họp lúc 9h sau đó ăn trưa').time).not.toBe('19:00');
+  });
 });
 
 describe('parseQuick: nhắc trước', () => {

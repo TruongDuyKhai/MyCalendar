@@ -16,6 +16,33 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.8.1] - 2026-12-20: Hiểu "30p sau", bỏ chữ "nhắc" đứng sau cụm thời gian
+
+Chủ dự án báo: nhắn `30p sau nhắc đi tắm` thì bot lưu vào Hộp thư thay vì tạo việc cần làm.
+
+### Nguyên nhân
+
+- Bộ đọc câu chỉ hiểu `sau 30p` và `30p nữa`, chưa hiểu `30p sau`. Cụm `30p` bị hiểu thành "kéo dài 30 phút", câu không có ngày nên chế độ tự hiểu không tạo gì.
+- Chữ "nhắc" chỉ được bỏ khi đứng đầu câu, nên `30p nữa nhắc đi tắm` ra tiêu đề "Nhắc đi tắm".
+
+### Sửa (`packages/shared/src/nl/quick-parse.ts`)
+
+- `RE_RELATIVE` nhận thêm "N đơn vị sau": `30p sau`, `2 tiếng sau`, `nửa tiếng sau`, `3 ngày sau`.
+  - Không tính khi theo sau là "đó / khi / này / giờ / buổi / bữa…" (`2 tiếng sau giờ làm` vẫn là thời lượng).
+  - Không tính khi ngay trước là chữ chỉ ngày giờ (`RE_RELATIVE_SAU_BLOCK`: thứ, ngày, mùng, tuần, tháng, năm, lúc, vào, `25/`…), để `thứ 6 tuần sau`, `ngày 3 tháng sau`, `tháng 3 năm sau` không thành "6 tuần / 3 tháng / 3 năm nữa".
+- Luật mới `ruleNhacAfterTime`: "nhắc" ngay sau cụm thời gian đã hiểu cũng được bỏ và tính là việc cần làm (`30p nữa nhắc đi tắm`, `mai 9h nhắc gọi mẹ` → "Gọi mẹ", việc 09:00).
+
+### Đã kiểm chứng
+
+- `npm run typecheck` sạch; `npm test`: 187 + 301 + 50 = 538 test pass (thêm 11 test bộ đọc câu, 1 test tin DM).
+- So với bản trước trên các câu dễ nhầm (`thứ 6 tuần sau`, `ngày 3 tháng sau`, `tháng 3 năm sau`, `25/12 năm sau`, `2 tiếng sau giờ làm`): kết quả không đổi.
+
+### Chưa làm / Lưu ý
+
+- Giới hạn có từ trước, chưa sửa: `tháng 3 năm sau` và `25/12 năm sau` chưa được hiểu thành ngày (câu lưu thành ghi chú).
+
+---
+
 ## [0.8.1] - 2026-12-20: Nhắn DM là bot tự tạo lịch / việc, lệnh /dontin dọn tin của bot
 
 Theo yêu cầu chủ dự án: nhắn tin cho bot là tự hiểu, không cần gõ lệnh; thêm lệnh dọn tin nhắn của bot trong DM.
