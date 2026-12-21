@@ -61,3 +61,13 @@ export function formatWallWhen(start: string, allDay: boolean): string {
   const date = `${d}/${m}/${y}`;
   return allDay ? date : `${start.slice(11, 16)} ${date}`;
 }
+
+/** Lời chào theo giờ wall ('YYYY-MM-DDTHH:mm…'): sáng 4–10h, trưa 11–12h, chiều 13–17h, tối 18–22h, khuya 23–3h. */
+export function greetingFor(nowWall: string): string {
+  const hour = Number(nowWall.slice(11, 13));
+  if (hour >= 4 && hour < 11) return 'Chào buổi sáng 👋';
+  if (hour >= 11 && hour < 13) return 'Chào buổi trưa 👋';
+  if (hour >= 13 && hour < 18) return 'Chào buổi chiều 👋';
+  if (hour >= 18 && hour < 23) return 'Chào buổi tối 👋';
+  return 'Khuya rồi, nghỉ sớm nhé 🌙';
+}

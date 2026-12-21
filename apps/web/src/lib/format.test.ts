@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatShortTime, formatWallWhen } from './format';
+import { formatShortTime, formatWallWhen, greetingFor } from './format';
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const NOW = new Date('2026-12-17T10:00:00+07:00');
@@ -18,5 +18,17 @@ describe('formatWallWhen', () => {
   it('có giờ / cả ngày', () => {
     expect(formatWallWhen('2026-12-18T09:00', false)).toBe('09:00 18/12/2026');
     expect(formatWallWhen('2026-12-18', true)).toBe('18/12/2026');
+  });
+});
+
+describe('greetingFor', () => {
+  it('chào theo buổi, ranh giới đúng giờ', () => {
+    expect(greetingFor('2026-12-21T03:59')).toBe('Khuya rồi, nghỉ sớm nhé 🌙');
+    expect(greetingFor('2026-12-21T04:00')).toBe('Chào buổi sáng 👋');
+    expect(greetingFor('2026-12-21T10:59')).toBe('Chào buổi sáng 👋');
+    expect(greetingFor('2026-12-21T11:00')).toBe('Chào buổi trưa 👋');
+    expect(greetingFor('2026-12-21T13:00')).toBe('Chào buổi chiều 👋');
+    expect(greetingFor('2026-12-21T18:00')).toBe('Chào buổi tối 👋');
+    expect(greetingFor('2026-12-21T23:00')).toBe('Khuya rồi, nghỉ sớm nhé 🌙');
   });
 });

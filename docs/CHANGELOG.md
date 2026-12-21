@@ -16,6 +16,35 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.8.2] - 2026-12-21: Sắp lại bố cục trang Tổng quan
+
+Chủ dự án báo (kèm ảnh màn hình rộng): thẻ "Sắp tới" bị kéo cao bằng thẻ Thời tiết nên trống một khoảng lớn.
+
+### Nguyên nhân
+
+- Các thẻ nằm chung một lưới 3 cột: thẻ cùng hàng luôn cao bằng nhau, nên thẻ Thời tiết (cao) kéo giãn "Sắp tới" (span 2 cột, thường ngắn).
+
+### Sửa (`apps/web/src/pages/DashboardPage.tsx`)
+
+- Bố cục theo **bề rộng vùng nội dung** (container query của Tailwind 4: `@container`, `@2xl` = 42rem, `@4xl` = 56rem) thay vì bề rộng màn hình, vì thanh bên đã chiếm 240px.
+  - Rộng (≥ 56rem): **cột chính 2/3** xếp chồng Sắp tới → Việc cần làm | Thói quen → Đếm ngược | Ghi chú; **cột phụ 1/3** là Thời tiết. Hai cột độc lập nên không thẻ nào bị kéo giãn. Tắt thẻ thời tiết thì cột chính chiếm cả bề ngang.
+  - Hẹp hơn: một cột, Thời tiết đứng ngay sau Sắp tới (cột chính dùng `display: contents` + `order`); các cặp thẻ thành 2 cột từ 42rem.
+  - Cặp thẻ mà một thẻ ẩn (chưa có thói quen / đếm ngược) thì thẻ còn lại chiếm cả hàng, không để trống nửa hàng.
+- Phần **Hệ thống** (Discord bot, Máy chủ (trước là "Hệ thống"), Lộ trình, Tác vụ định kỳ) gom xuống cuối trang dưới một tiêu đề nhỏ, tách bằng đường kẻ.
+- Lời chào theo giờ (`greetingFor` trong `lib/format.ts`): Chào buổi sáng / trưa / chiều / tối, khuya thì "Khuya rồi, nghỉ sớm nhé 🌙".
+- Thẻ Thời tiết (`components/WeatherCard.tsx`): khi thẻ rộng từ 36rem (màn vừa, thẻ nằm dưới "Sắp tới") thì chia hai cột: hiện tại + 24 giờ bên trái, 7 ngày bên phải; thêm tiêu đề nhỏ "24 giờ tới", "7 ngày tới".
+
+### Đã kiểm chứng
+
+- `npm run typecheck` sạch; `npm test`: 189 + 312 + 56 = 557 test pass (thêm 1 test lời chào).
+- Chạy thật (bản build, cổng 3999, DB tạm có 4 việc, 2 thói quen, 3 ghi chú, thời tiết Đà Nẵng) ở 1886px, 1024px, 375px: không còn thẻ bị kéo giãn; ở 375px trang không tràn ngang, thứ tự Sắp tới → Thời tiết → Việc → Thói quen → Ghi chú → Hệ thống; tắt thời tiết thì "Sắp tới" rộng hết 1152px.
+
+### Chưa làm / Lưu ý
+
+- Ở màn rộng, cột chính và cột thời tiết có thể kết thúc ở độ cao khác nhau (cột nào ngắn hơn thì để trống bên dưới); không kéo giãn thẻ nào để lấp.
+
+---
+
 ## [0.8.2] - 2026-12-21: Thời tiết trực tuyến trên Tổng quan
 
 Theo yêu cầu chủ dự án: thêm cập nhật thời tiết trực tuyến trên website.

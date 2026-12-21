@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CountdownCard } from '../components/CountdownCard';
 import { HabitsCard } from '../components/HabitsCard';
 import { NotesCard } from '../components/NotesCard';
@@ -5,8 +6,10 @@ import { TasksCard } from '../components/TasksCard';
 import { Card, InfoRow, StatusDot } from '../components/ui';
 import { UpcomingEvents } from '../components/UpcomingEvents';
 import { WeatherCard } from '../components/WeatherCard';
-import { useSystemStatus } from '../hooks/useSystemStatus';
-import { formatDateTime, formatDuration, formatFullDate } from '../lib/format';
+import { useNowWall } from '../hooks/useNowWall';
+import { useAppTimezone, useSystemStatus } from '../hooks/useSystemStatus';
+import { useWeather } from '../hooks/useWeather';
+import { formatDateTime, formatDuration, formatFullDate, greetingFor } from '../lib/format';
 
 const ROADMAP = [
   { phase: 'Phase 1', title: 'Lịch & nhắc lịch qua Discord', done: true },
@@ -18,16 +21,25 @@ const ROADMAP = [
   { phase: 'Phase 7', title: 'Đếm ngược, thói quen, tổng kết tuần, tóm tắt AI', done: true },
 ];
 
+/*
+ * Bố cục theo bề rộng vùng nội dung (container query `@…`), không theo bề rộng màn hình,
+ * vì thanh bên đã chiếm 240px từ md trở lên.
+ * - Rộng (≥ 56rem): cột chính 2/3 (Sắp tới, Việc | Thói quen, Đếm ngược | Ghi chú) + cột phụ 1/3
+ *   (Thời tiết). Mỗi cột tự xếp chồng nên thẻ thời tiết cao không kéo giãn thẻ bên cạnh.
+ * - Hẹp hơn: một cột (cặp thẻ thành 2 cột từ 42rem), Thời tiết ngay sau Sắp tới. Cột chính dùng
+ *   `display: contents` để các khối của nó xếp chung với Thời tiết và đổi thứ tự bằng `order`.
+ */
 export function DashboardPage() {
+  const tz = useAppTimezone();
+  const nowWall = useNowWall(tz);
   const status = useSystemStatus();
-  const data = status.data;
-  const tz = data?.timezone;
+  const weatherOff = useWeather().data?.enabled === false;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10 @container">
       <header>
         <p className="text-sm text-accent">{formatFullDate(new Date(), tz)}</p>
-        <h1 className="mt-1 text-3xl font-bold text-white">Chào bạn 👋</h1>
+        <h1 className="mt-1 text-3xl font-bold text-white">{greetingFor(nowWall)}</h1>
       </header>
 
       {status.isError && (
@@ -36,14 +48,50 @@ export function DashboardPage() {
         </p>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <UpcomingEvents className="md:col-span-2" />
-        <WeatherCard />
-        <TasksCard />
-        <HabitsCard />
-        <CountdownCard />
-        <NotesCard />
+      <div className="grid gap-5 @4xl:grid-cols-3 @4xl:items-start">
+        <div
+          className={`contents @4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-5 ${weatherOff ? '@4xl:col-span-3' : '@4xl:col-span-2'}`}
+        >
+          <UpcomingEvents className="order-1 @4xl:order-none" />
+          <CardPair className="order-3 @4xl:order-none">
+            <TasksCard />
+            <HabitsCard />
+          </CardPair>
+          <CardPair className="order-3 @4xl:order-none">
+            <CountdownCard />
+            <NotesCard />
+          </CardPair>
+        </div>
+        <WeatherCard className="order-2 @4xl:order-none" />
+      </div>
 
+      <SystemSection />
+    </div>
+  );
+}
+
+/** Hai thẻ cạnh nhau (từ 42rem); thẻ kia ẩn (chưa có thói quen / đếm ngược) thì thẻ còn lại chiếm cả hàng. */
+function CardPair(props: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={`grid gap-5 *:min-w-0 @2xl:grid-cols-2 [&>:only-child]:col-span-full ${props.className ?? ''}`}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/** Thông tin vận hành (bot, máy chủ, lộ trình, tác vụ định kỳ): xếp cuối trang, chữ nhỏ hơn. */
+function SystemSection() {
+  const status = useSystemStatus();
+  const data = status.data;
+  const tz = data?.timezone;
+
+  return (
+    <section className="space-y-5 border-t border-line/60 pt-8">
+      <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Hệ thống</h2>
+
+      <div className="grid gap-5 @2xl:grid-cols-2 @4xl:grid-cols-3">
         <Card title="Discord bot">
           {data ? (
             <dl>
@@ -74,7 +122,7 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <Card title="Hệ thống">
+        <Card title="Máy chủ">
           {data ? (
             <dl>
               <InfoRow label="Phiên bản" value={data.version} />
@@ -91,7 +139,7 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <Card title="Lộ trình">
+        <Card title="Lộ trình" className="@2xl:col-span-2 @4xl:col-span-1">
           <ol className="space-y-2 text-sm">
             {ROADMAP.map((r) => (
               <li key={r.phase} className="flex gap-3">
@@ -151,7 +199,7 @@ export function DashboardPage() {
           <Skeleton />
         )}
       </Card>
-    </div>
+    </section>
   );
 }
 
