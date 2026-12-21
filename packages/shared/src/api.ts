@@ -13,6 +13,8 @@ export const ErrorCode = {
   Conflict: 'CONFLICT',
   TooManyRequests: 'TOO_MANY_REQUESTS',
   NotConfigured: 'NOT_CONFIGURED',
+  /** Dịch vụ bên ngoài (ví dụ Open-Meteo) không trả lời được */
+  Unavailable: 'SERVICE_UNAVAILABLE',
   Internal: 'INTERNAL_ERROR',
 } as const;
 

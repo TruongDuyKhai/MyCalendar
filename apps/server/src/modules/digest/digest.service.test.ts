@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Notifier, NotifyMessage } from '../../notifier/notifier';
 import { createTestContext } from '../../test/helpers';
-import type { WeatherClient } from './weather';
+import type { WeatherClient } from '../weather/weather-client';
 
 const at = (wall: string) => Date.parse(`${wall}:00+07:00`);
 
@@ -36,6 +36,7 @@ describe('digest.service: nội dung', () => {
   it('bản tin sáng: thời tiết, lịch hôm nay, việc quá hạn / hôm nay, Hộp thư, nút Xong', async () => {
     const weather: WeatherClient = {
       forecast: async () => ({ weatherCode: 1, tempMax: 24, tempMin: 17, precipitationChance: 10 }),
+      report: async () => null,
     };
     const t = setup('2026-12-17T07:00', weather);
     t.s.settings.update({ weather: { enabled: true } });

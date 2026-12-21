@@ -38,6 +38,7 @@ describe('settings.service', () => {
     });
     expect(svc.get().weather).toEqual({
       enabled: true,
+      dashboard: true,
       locationName: 'Đà Lạt',
       latitude: 11.94,
       longitude: 108.46,
@@ -63,5 +64,27 @@ describe('settings.service', () => {
       .prepare('insert into settings (key, value, updated_at) values (?, ?, ?)')
       .run('morningDigest', JSON.stringify({ time: 'sáng sớm' }), 1);
     expect(svc.get().morningDigest).toEqual(SETTINGS_DEFAULTS.morningDigest);
+  });
+
+  it('nhóm lưu từ bản cũ (thiếu trường mới) vẫn giữ giá trị đã lưu, trường mới lấy mặc định', () => {
+    const { svc, database } = setup();
+    // Bản <= 0.8.1 chưa có weather.dashboard
+    database.sqlite.prepare('insert into settings (key, value, updated_at) values (?, ?, ?)').run(
+      'weather',
+      JSON.stringify({
+        enabled: true,
+        locationName: 'Huế',
+        latitude: 16.4637,
+        longitude: 107.5909,
+      }),
+      1,
+    );
+    expect(svc.get().weather).toEqual({
+      enabled: true,
+      dashboard: true,
+      locationName: 'Huế',
+      latitude: 16.4637,
+      longitude: 107.5909,
+    });
   });
 });

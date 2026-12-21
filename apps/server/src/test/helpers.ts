@@ -6,8 +6,8 @@ import { createServices, type AppContext, type Runtime } from '../context';
 import { openDatabase, runMigrations } from '../db/client';
 import { disabledDiscordStatus } from '../discord/bot';
 import type { TextModel } from '../modules/ai/gemini';
-import type { WeatherClient } from '../modules/digest/weather';
 import { createSilentLogger } from '../lib/logger';
+import type { WeatherClient } from '../modules/weather/weather-client';
 import { createConsoleNotifier } from '../notifier/notifier';
 
 /** Tạo AppContext đầy đủ với DB SQLite trong RAM (đã chạy migration thật). */
@@ -52,7 +52,7 @@ export function createTestContext(
     ...(options.backup?.fetch ? { fetch: options.backup.fetch } : {}),
     ...(options.now ? { now: options.now } : {}),
     // Test không gọi mạng: mặc định thời tiết luôn "không lấy được".
-    weather: options.weather ?? { forecast: async () => null },
+    weather: options.weather ?? { forecast: async () => null, report: async () => null },
     aiModel: options.aiModel ?? null,
   });
   const ctx: AppContext = {

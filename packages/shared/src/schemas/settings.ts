@@ -36,9 +36,12 @@ export const dmCaptureSettingsSchema = z.object({
 });
 export type DmCaptureSettings = z.infer<typeof dmCaptureSettingsSchema>;
 
-/** Thời tiết trong bản tin (Open-Meteo, không cần API key). */
+/** Thời tiết (Open-Meteo, không cần API key): một địa điểm dùng cho cả bản tin lẫn web. */
 export const weatherSettingsSchema = z.object({
+  /** Thêm dự báo vào bản tin sáng / tổng kết tối */
   enabled: z.boolean(),
+  /** Hiện thẻ thời tiết (hiện tại, 24 giờ, 7 ngày) trên trang Tổng quan của web */
+  dashboard: z.boolean(),
   locationName: z
     .string()
     .trim()
@@ -66,6 +69,7 @@ export interface AppSettings {
   weeklyDigest: WeeklyDigestSettings;
   /** Tin nhắn DM: tự tạo lịch / việc hay lưu ghi chú */
   dmCapture: DmCaptureSettings;
+  /** Thời tiết: trong bản tin và / hoặc trên Tổng quan, cùng một địa điểm */
   weather: WeatherSettings;
 }
 export type SettingsKey = keyof AppSettings;
@@ -77,7 +81,13 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   // AI tắt mặc định: chỉ gửi ghi chú cho Google khi chủ sở hữu chủ động bật.
   weeklyDigest: { enabled: true, day: 7, time: '20:00', aiSummary: false },
   dmCapture: { autoCreate: true },
-  weather: { enabled: false, locationName: 'Hà Nội', latitude: 21.0285, longitude: 105.8542 },
+  weather: {
+    enabled: false,
+    dashboard: true,
+    locationName: 'Hà Nội',
+    latitude: 21.0285,
+    longitude: 105.8542,
+  },
 };
 
 /** PATCH /api/settings: chỉ gửi nhóm/trường cần đổi. Nhóm lạ bị từ chối. */

@@ -36,6 +36,7 @@ import type {
   TasksSummary,
   TaskStatus,
   ValidationIssue,
+  WeatherResponse,
 } from '@mc/shared';
 
 /** Một lần diễn ra của sự kiện lặp + phạm vi áp dụng khi sửa / xoá. */
@@ -221,6 +222,10 @@ export const api = {
     disableFeed: () => request<IcsFeedDto>('/ics/feed', { method: 'DELETE' }),
     import: (input: IcsImportInput) => post<IcsImportResult>('/ics/import', input),
     exportUrl: '/api/ics/export',
+  },
+  weather: {
+    /** Thời tiết hiện tại + 24 giờ + 7 ngày (server giữ 10 phút, lỗi thì trả dữ liệu cũ kèm stale). */
+    get: () => request<WeatherResponse>('/weather'),
   },
   digest: {
     preview: (kind: DigestKind) => request<DigestPreviewResponse>(`/digest/preview?kind=${kind}`),

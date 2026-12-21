@@ -4,6 +4,7 @@ import { NotesCard } from '../components/NotesCard';
 import { TasksCard } from '../components/TasksCard';
 import { Card, InfoRow, StatusDot } from '../components/ui';
 import { UpcomingEvents } from '../components/UpcomingEvents';
+import { WeatherCard } from '../components/WeatherCard';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import { formatDateTime, formatDuration, formatFullDate } from '../lib/format';
 
@@ -37,6 +38,7 @@ export function DashboardPage() {
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <UpcomingEvents className="md:col-span-2" />
+        <WeatherCard />
         <TasksCard />
         <HabitsCard />
         <CountdownCard />

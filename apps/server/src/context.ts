@@ -7,7 +7,6 @@ import type { Logger } from './lib/logger';
 import { createAuthService, type AuthService } from './modules/auth/auth.service';
 import { createBackupService, type BackupService } from './modules/backup/backup.service';
 import { createDigestService, type DigestService } from './modules/digest/digest.service';
-import { createWeatherClient, type WeatherClient } from './modules/digest/weather';
 import { createEventsService, type EventsService } from './modules/events/events.service';
 import { createAiService, type AiService } from './modules/ai/ai.service';
 import { createGeminiModel, type TextModel } from './modules/ai/gemini';
@@ -21,6 +20,8 @@ import {
 } from './modules/reminders/reminders.service';
 import { createSettingsService, type SettingsService } from './modules/settings/settings.service';
 import { createTasksService, type TasksService } from './modules/tasks/tasks.service';
+import { createWeatherClient, type WeatherClient } from './modules/weather/weather-client';
+import { createWeatherService, type WeatherService } from './modules/weather/weather.service';
 import type { Notifier } from './notifier/notifier';
 
 /** Tất cả service nghiệp vụ. Thêm service mới: khai báo ở đây + tạo trong createServices(). */
@@ -34,6 +35,7 @@ export interface Services {
   ai: AiService;
   settings: SettingsService;
   digest: DigestService;
+  weather: WeatherService;
   quick: QuickService;
   backup: BackupService;
   ics: IcsService;
@@ -120,7 +122,7 @@ export function createServices(deps: {
     logger: logger.child({ module: 'ai' }),
     ...(deps.now ? { now: () => deps.now!().getTime() } : {}),
   });
-  const weather =
+  const weatherClient =
     deps.weather ??
     createWeatherClient({ logger: logger.child({ module: 'weather' }), timezone: env.timezone });
   return {
@@ -153,9 +155,10 @@ export function createServices(deps: {
       habits,
       ai,
       settings,
-      weather,
+      weather: weatherClient,
       ...clock,
     }),
+    weather: createWeatherService({ client: weatherClient, settings, ...clock }),
     quick: createQuickService({
       db,
       logger: logger.child({ module: 'quick' }),

@@ -17,7 +17,11 @@ export function useUpdateSettings() {
     mutationFn: (input: SettingsPatch) => api.settings.update(input),
     onSuccess: (data) => {
       qc.setQueryData(settingsKeys.all, data);
-      return qc.invalidateQueries({ queryKey: ['digest'] });
+      // Đổi địa điểm / bật tắt thời tiết thì thẻ trên Tổng quan lấy lại ngay.
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ['digest'] }),
+        qc.invalidateQueries({ queryKey: ['weather'] }),
+      ]);
     },
   });
 }

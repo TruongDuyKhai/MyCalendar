@@ -74,6 +74,7 @@ MyCelendar/
    ├─ lib/eventDraft.ts       # Form sự kiện ↔ payload API, kéo thả → payload (hàm thuần, có test)
    ├─ lib/noteDraft.ts, taskDraft.ts # Form ghi chú / việc ↔ dữ liệu API (hàm thuần, có test)
    ├─ lib/habitGrid.ts        # Bảng lịch sử 12 tuần + tỉ lệ hoàn thành của thói quen (hàm thuần, có test)
+   ├─ lib/weatherView.ts      # Nhãn giờ / ngày, thanh nhiệt độ cho thẻ thời tiết (hàm thuần, có test)
    ├─ lib/calendarLayers.ts   # Lớp trên trang Lịch: sự kiện, ngày lễ, việc, nhãn âm lịch (hàm thuần, có test)
    ├─ hooks/                  # React Query hooks theo tính năng
    ├─ components/             # Layout, UI dùng chung
@@ -147,7 +148,7 @@ Quy tắc:
 | `reminder_deliveries`                     | 1 ✅  | Nhật ký gửi: (event_id, offset_minutes, occurrence_start) UNIQUE = khoá chống trùng; fire_at, status, attempts                                                                                                                                                                                      |
 | `notes`, `tags`, `note_tags`, `notes_fts` | 2 ✅  | Ghi chú markdown (pinned, inbox, event_id → events ON DELETE SET NULL, source) + tag dùng chung + chỉ mục FTS5                                                                                                                                                                                      |
 | `tasks`                                   | 3 ✅  | Việc cần làm: priority, due_at + due_has_time, remind_at, remind_sent_at, remind_attempts, completed_at, source. Phase 4: `recurrence` (JSON)                                                                                                                                                       |
-| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weeklyDigest` (Phase 7), `dmCapture` (0.8.1), `weather`): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                                                    |
+| `settings`                                | 3 ✅  | Cài đặt theo nhóm (`morningDigest`, `eveningDigest`, `weeklyDigest` (Phase 7), `dmCapture` (0.8.1), `weather` (0.8.2 thêm `dashboard`)): value JSON, updated_at. Khoá `internal:*` là dữ liệu nội bộ (token link .ics), không trả qua API                                                           |
 | `digest_deliveries`                       | 3 ✅  | Nhật ký gửi bản tin: (kind, date) UNIQUE = mỗi bản tin mỗi ngày gửi đúng 1 lần; status, attempts, last_error. kind: `morning`, `evening`, `weekly` (Phase 7)                                                                                                                                        |
 | `habits`, `habit_checkins`                | 7 ✅  | Thói quen: name, emoji, weekdays (JSON 1–7), start_date, archived_at. Check-in: (habit_id, date) UNIQUE, habit_id → habits ON DELETE CASCADE                                                                                                                                                        |
 
@@ -187,7 +188,7 @@ Mốc nhắc của một sự kiện được lưu ngay trong cột `events.remi
   - Nút trên tin nhắc: `task:done:<id>`, `task:snooze:<id>:<phút>` (Hoãn 1 giờ / Nhắc lại ngày mai: đặt `remindAt` mới, làm tròn lên phút).
 - **Chuyển ghi chú → việc** (`tasks.createFromNote`, `POST /api/tasks/from-note/:noteId`): trong một transaction, tạo việc (tên = tiêu đề ghi chú hoặc dòng đầu, ghi chú = phần còn lại; web cho sửa trước khi lưu) rồi xoá ghi chú. Ghi chú → sự kiện chỉ có trên web: tạo sự kiện rồi gắn ghi chú vào sự kiện, chuyển khỏi Hộp thư.
 - **Cài đặt** (`settings.service`): mỗi nhóm một dòng JSON, validate bằng schema trong `packages/shared/src/schemas/settings.ts`; giá trị hỏng trong DB thì dùng mặc định. `updated_at` chỉ đổi khi giá trị thật sự đổi.
-- **Bản tin** (`modules/digest`): nội dung là hàm thuần (`digest-message.ts`), thời tiết lấy từ Open-Meteo (`weather.ts`: timeout 5 giây, cache 30 phút, lỗi thì bỏ dòng thời tiết chứ không bỏ bản tin).
+- **Bản tin** (`modules/digest`): nội dung là hàm thuần (`digest-message.ts`), thời tiết lấy từ Open-Meteo (`modules/weather/weather-client.ts` → `forecast`: timeout 5 giây, cache 30 phút, lỗi thì bỏ dòng thời tiết chứ không bỏ bản tin).
   - Job `daily-digest` chạy **mỗi phút** (giờ gửi đổi được trên web nên không đặt cron cố định) → `digest.dispatchDue`. Gửi khi: đang bật, `giờ hẹn ≤ now ≤ giờ hẹn + 3h`, và `giờ hẹn ≥ updated_at` của nhóm cài đặt (vừa bật hoặc đổi giờ sang mốc đã qua thì không gửi bù ngay).
   - Khoá UNIQUE `(kind, date)` trong `digest_deliveries` đảm bảo mỗi bản tin mỗi ngày gửi đúng một lần; lỗi thì thử lại (tối đa 3 lần), kẹt ở `sending` quá 2 phút thì nhận lại.
   - Kèm tối đa 10 nút "✓ #id tên việc" để đánh dấu xong ngay trên Discord. Xem trước / gửi thử (`/api/digest/preview`, `/api/digest/send`, `/digest`) không ghi nhật ký gửi.
@@ -241,6 +242,14 @@ Sao lưu / khôi phục theo đúng cơ chế và định dạng của `template
 ### Tin DM tự hiểu (0.8.1)
 
 `discord/capture.ts` quyết định một tin DM là lịch / việc hay ghi chú. Phân tích câu dùng chung `quick.service` (cùng bộ đọc với `/nhac` và ô nhập nhanh trên web); quy tắc "đủ rõ để tự tạo" là hàm thuần `shouldAutoCreate`. Đổi ý bằng nút `quick:keep`: `quick.service.toNote` xoá lịch / việc và lưu nguyên văn (đọc từ tin gốc qua `fetchReference`) trong một transaction.
+
+### Thời tiết trên web (0.8.2)
+
+- **Nguồn:** Open-Meteo (`api.open-meteo.com/v1/forecast`), miễn phí cho mục đích phi thương mại (giới hạn 10.000 lượt / ngày), không cần key, dữ liệu CC BY 4.0 nên thẻ có dòng ghi nguồn. Chỉ gửi toạ độ, `timezone = APP_TIMEZONE`, nên giờ trả về đã là giờ wall.
+- **`modules/weather/`:** `weather-client.ts` (I/O: `forecast` cho bản tin, `report` = `current` + `hourly` với `forecast_hours=24` + `daily` 7 ngày; hàm thuần `toWeatherReport` đọc phản hồi, giá trị thiếu thành null, bỏ giờ đã qua), `weather.service.ts` (cache), `weather.routes.ts` (`GET /api/weather`, cần đăng nhập). Bản tin vẫn dùng `forecast`, không đổi.
+- **Cache trong `weather.service`:** một bản cho toạ độ đang chọn, giữ 10 phút (Open-Meteo đổi "hiện tại" mỗi 15 phút). Lỗi thì trả bản cũ kèm `stale: true` nếu chưa quá 6 giờ, không có thì 503 `SERVICE_UNAVAILABLE`; sau lỗi chờ 1 phút mới gọi lại. Nhiều tab hỏi cùng lúc dùng chung một request. Đổi tên địa điểm mà giữ toạ độ thì dùng lại dữ liệu.
+- **Cài đặt `weather`:** `enabled` = dòng thời tiết trong bản tin, `dashboard` = thẻ trên Tổng quan (mặc định bật). Cùng một địa điểm. `dashboard: false` thì API trả `{ enabled: false, report: null }`, không gọi Open-Meteo.
+- **Web:** `components/WeatherCard.tsx` + `hooks/useWeather.ts` (làm mới mỗi 10 phút và khi quay lại tab; lưu cài đặt thì lấy lại ngay). Mã WMO → biểu tượng / chữ là `describeWeather` trong `packages/shared/src/weather.ts`, dùng chung cho bản tin và web.
 
 ## 8. Notifier
 

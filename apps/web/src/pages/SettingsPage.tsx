@@ -62,6 +62,7 @@ function SettingsForm(props: { initial: AppSettings }) {
     setForm((f) => ({ ...f, weather: { ...f.weather, ...patch } }));
 
   const w = form.weather;
+  const weatherOn = w.enabled || w.dashboard;
   const preset = WEATHER_LOCATIONS.find(
     (l) => l.name === w.locationName && l.latitude === w.latitude && l.longitude === w.longitude,
   );
@@ -138,21 +139,35 @@ function SettingsForm(props: { initial: AppSettings }) {
         </p>
       </Card>
 
-      <Card title="Thời tiết trong bản tin">
-        <label className="mb-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
-          <input
-            type="checkbox"
-            className="size-4 accent-amber-500"
-            checked={w.enabled}
-            onChange={(e) => setWeather({ enabled: e.target.checked })}
-          />
-          Thêm dự báo thời tiết (Open-Meteo, miễn phí)
-        </label>
+      <Card title="Thời tiết">
+        <div className="mb-4 space-y-2">
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
+            <input
+              type="checkbox"
+              className="size-4 accent-amber-500"
+              checked={w.dashboard}
+              onChange={(e) => setWeather({ dashboard: e.target.checked })}
+            />
+            Hiện trên trang Tổng quan (hiện tại, 24 giờ, 7 ngày tới, tự làm mới mỗi 10 phút)
+          </label>
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-100">
+            <input
+              type="checkbox"
+              className="size-4 accent-amber-500"
+              checked={w.enabled}
+              onChange={(e) => setWeather({ enabled: e.target.checked })}
+            />
+            Thêm dự báo vào bản tin sáng / tổng kết tối
+          </label>
+        </div>
+        <p className="mb-4 text-xs text-slate-500">
+          Nguồn: Open-Meteo (miễn phí, không cần key). Server chỉ gửi toạ độ của địa điểm dưới đây.
+        </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Địa điểm" className="sm:col-span-3">
             <select
               className={inputClass}
-              disabled={!w.enabled}
+              disabled={!weatherOn}
               value={custom ? CUSTOM : (preset?.name ?? CUSTOM)}
               onChange={(e) => {
                 const found = WEATHER_LOCATIONS.find((l) => l.name === e.target.value);
@@ -179,7 +194,7 @@ function SettingsForm(props: { initial: AppSettings }) {
               <Field label="Tên hiển thị">
                 <input
                   className={inputClass}
-                  disabled={!w.enabled}
+                  disabled={!weatherOn}
                   value={w.locationName}
                   maxLength={100}
                   onChange={(e) => setWeather({ locationName: e.target.value })}
@@ -192,7 +207,7 @@ function SettingsForm(props: { initial: AppSettings }) {
                   min={-90}
                   max={90}
                   className={inputClass}
-                  disabled={!w.enabled}
+                  disabled={!weatherOn}
                   value={Number.isFinite(w.latitude) ? w.latitude : ''}
                   onChange={(e) => setWeather({ latitude: e.target.valueAsNumber })}
                 />
@@ -204,7 +219,7 @@ function SettingsForm(props: { initial: AppSettings }) {
                   min={-180}
                   max={180}
                   className={inputClass}
-                  disabled={!w.enabled}
+                  disabled={!weatherOn}
                   value={Number.isFinite(w.longitude) ? w.longitude : ''}
                   onChange={(e) => setWeather({ longitude: e.target.valueAsNumber })}
                 />

@@ -134,6 +134,7 @@ Phạm vi chủ dự án chọn: AI tóm tắt (Google AI Studio, key miễn ph�
 - **Tiêu chí xong:** Chủ Nhật nhận một tin tổng kết tuần đủ các phần; thói quen đánh dấu được từ Discord và web; Tết hiện số ngày còn lại.
 - Để sau: nhật ký theo ngày, AI tóm tắt theo yêu cầu (một ghi chú / một tag), gợi ý thói quen từ ghi chú.
 - Sau Phase 7 (0.8.1): nhắn DM có ngày giờ là bot tự tạo lịch / việc (cài đặt `dmCapture`), lệnh `/dontin` dọn tin của bot trong DM.
+- 0.8.2: thẻ **Thời tiết** trên Tổng quan (hiện tại, 24 giờ, 7 ngày tới; Open-Meteo, tự làm mới mỗi 10 phút), bật / tắt và chọn địa điểm trong Cài đặt.
 
 ## 5. Quyết định cần chủ dự án xác nhận
 

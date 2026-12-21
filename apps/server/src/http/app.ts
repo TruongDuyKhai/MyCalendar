@@ -15,6 +15,7 @@ import { quickRoutes } from '../modules/quick/quick.routes';
 import { settingsRoutes } from '../modules/settings/settings.routes';
 import { systemRoutes } from '../modules/system/system.routes';
 import { tasksRoutes } from '../modules/tasks/tasks.routes';
+import { weatherRoutes } from '../modules/weather/weather.routes';
 import { requireAuth } from './middleware/auth';
 import { mountWebApp } from './static';
 import type { HonoEnv } from './types';
@@ -70,6 +71,7 @@ export function createHttpApp(ctx: AppContext, runtime: Runtime, options: { serv
   app.route('/api/habits', habitsRoutes(ctx));
   app.route('/api/settings', settingsRoutes(ctx));
   app.route('/api/digest', digestRoutes(ctx));
+  app.route('/api/weather', weatherRoutes(ctx));
   app.route('/api/quick', quickRoutes(ctx));
   app.route('/api/backups', backupRoutes(ctx));
   app.route('/api/ics', icsRoutes(ctx));

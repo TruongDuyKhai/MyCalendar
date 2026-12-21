@@ -43,6 +43,8 @@ export const tooManyRequests = (message: string) =>
 export const notConfigured = (message: string) =>
   new AppError(503, ErrorCode.NotConfigured, message);
 
+export const unavailable = (message: string) => new AppError(503, ErrorCode.Unavailable, message);
+
 /** Chuyển lỗi zod thành AppError VALIDATION_ERROR (dùng chung cho HTTP, Discord, service). */
 export function fromZodError(error: { issues: { path: PropertyKey[]; message: string }[] }) {
   return validationError(

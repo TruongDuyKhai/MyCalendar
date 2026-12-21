@@ -16,6 +16,48 @@ Mỗi lần chỉnh sửa/nâng cấp thành công thì thêm một mục **ở 
 
 ---
 
+## [0.8.2] - 2026-12-21: Thời tiết trực tuyến trên Tổng quan
+
+Theo yêu cầu chủ dự án: thêm cập nhật thời tiết trực tuyến trên website.
+
+### Thêm
+
+- Thẻ **Thời tiết** trên Tổng quan (`apps/web/src/components/WeatherCard.tsx`), đặt ngay dưới "Sắp tới":
+  - Hiện tại: biểu tượng (ban đêm hiện trăng), nhiệt độ, mô tả, cao / thấp hôm nay, cảm giác như, độ ẩm, gió, khả năng mưa, UV cao nhất (kèm mức WHO), giờ mặt trời mọc / lặn.
+  - 24 giờ tới (dải cuộn ngang, khả năng mưa từ 10% mới hiện) và 7 ngày tới (thanh nhiệt độ cùng thang cho cả tuần).
+  - Tự làm mới mỗi 10 phút và khi quay lại tab; ghi giờ cập nhật, nguồn "Open-Meteo.com" (giấy phép CC BY 4.0 yêu cầu ghi nguồn); cảnh báo khi đang hiện dữ liệu cũ.
+  - Ghim 📍 tên địa điểm, bấm vào là tới Cài đặt.
+- API `GET /api/weather` → `WeatherResponse { enabled, report }` (kiểu trong `packages/shared/src/schemas/weather.ts`). Giờ là giờ wall theo `APP_TIMEZONE`, giống API sự kiện.
+- `apps/server/src/modules/weather/`: `weather-client.ts` thêm `report()` (current + 24 giờ + 7 ngày) và hàm thuần `toWeatherReport`; `weather.service.ts` (cache 10 phút, lỗi thì dùng dữ liệu cũ tới 6 giờ, chờ 1 phút trước khi thử lại, gộp request trùng); `weather.routes.ts`.
+- Cài đặt `weather.dashboard` (mặc định bật): trang Cài đặt đổi thẻ "Thời tiết trong bản tin" thành **Thời tiết** với hai ô: hiện trên Tổng quan / thêm vào bản tin. Cùng một địa điểm cho cả hai. Lưu cài đặt thì thẻ lấy lại ngay.
+- `packages/shared/src/weather.ts`: `describeWeather(code, isDay)` (chuyển từ server sang, thêm biểu tượng ban đêm), `uvLevel`.
+- Mã lỗi `SERVICE_UNAVAILABLE` (503, helper `unavailable()`): Open-Meteo lỗi mà chưa có dữ liệu cũ.
+
+### Sửa
+
+- `modules/digest/weather.ts` chuyển thành `modules/weather/weather-client.ts` (bản tin dùng `forecast` như cũ, chỉ đổi đường dẫn import trong `context.ts`, `digest.service.ts`, `test/helpers.ts`).
+- Phiên bản 0.8.1 → 0.8.2 (4 file `package.json`).
+
+### Quyết định kỹ thuật
+
+- Giữ Open-Meteo (đã dùng cho bản tin): miễn phí cho dùng cá nhân, không cần key, có sẵn dữ liệu theo giờ và theo ngày. Đã kiểm tra tài liệu và gọi thử API thật: `forecast_hours=24` bắt đầu từ giờ hiện tại, giờ trả về dạng `YYYY-MM-DDTHH:mm` theo `timezone` gửi lên.
+- Web không gọi thẳng Open-Meteo mà qua server: dùng chung cache cho mọi tab / thiết bị, toạ độ chỉ nằm trên server, giờ tính theo `APP_TIMEZONE` như phần còn lại của app.
+- Cache nằm trong service (không trong client) để test được bằng client giả + đồng hồ giả; client vẫn giữ nguyên kiểu "lỗi thì trả null + ghi log".
+- Thẻ thời tiết dùng `min-w-0`: ô lưới mặc định rộng theo nội dung, không có thì dải 24 giờ kéo cả trang rộng ra trên điện thoại (phát hiện khi chạy thử ở khung 375px).
+
+### Đã kiểm chứng
+
+- `npm run typecheck` sạch; `npm test`: 189 + 312 + 55 = 556 test pass (thêm 18: `weather.test.ts` ở shared, `weather-client.test.ts` (3 test mới cho `report`), `weather.service.test.ts` (4), `weather.routes.test.ts` (3), `weatherView.test.ts` (5), 1 test cài đặt nhóm cũ thiếu `dashboard`).
+- Chạy thật (production build, cổng 3999, DB tạm, tắt bot / sao lưu / AI): `/api/weather` gọi Open-Meteo thật mất ~0,8 giây, lần sau trong 10 phút ~2 ms; chưa đăng nhập → 401; đổi địa điểm (Đà Lạt) lấy dữ liệu mới; tắt thẻ → `{ enabled: false, report: null }`. Mở web: thẻ hiện đúng ở màn 1024px và 375px, trang Cài đặt có hai ô mới.
+
+### Chưa làm / Lưu ý
+
+- Cài đặt cũ trong DB chưa có `dashboard` nên thẻ **tự hiện** sau khi cập nhật (mặc định bật), dùng địa điểm đã lưu (mặc định Hà Nội). Tắt ở Cài đặt nếu không cần.
+- Chưa có chất lượng không khí (AQI, PM2.5) và cảnh báo mưa / nắng nóng qua Discord. Open-Meteo có API chất lượng không khí riêng nếu muốn thêm.
+- Chưa chạy trên VPS: sau khi deploy cần `npm run build` rồi khởi động lại (server đọc `index.html` lúc khởi động). VPS cần gọi ra được `api.open-meteo.com` (bản tin vốn đã cần).
+
+---
+
 ## [0.8.1] - 2026-12-20: Hiểu "30p sau", bỏ chữ "nhắc" đứng sau cụm thời gian
 
 Chủ dự án báo: nhắn `30p sau nhắc đi tắm` thì bot lưu vào Hộp thư thay vì tạo việc cần làm.

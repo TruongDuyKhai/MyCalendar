@@ -37,7 +37,7 @@ import {
   buildWeeklyDigest,
   MAX_DIGEST_COUNTDOWNS,
 } from './digest-message';
-import { formatWeatherLine, type WeatherClient } from './weather';
+import { formatWeatherLine, type WeatherClient } from '../weather/weather-client';
 
 /** Server tắt qua giờ gửi bản tin: vẫn gửi bù nếu chưa trễ quá mức này. */
 export const DIGEST_CATCHUP_MS = 3 * HOUR_MS;
@@ -76,7 +76,7 @@ export interface DigestServiceDeps {
   habits: Pick<HabitsService, 'forToday' | 'stats'>;
   ai: Pick<AiService, 'weeklySummary'>;
   settings: Pick<SettingsService, 'group'>;
-  weather: WeatherClient;
+  weather: Pick<WeatherClient, 'forecast'>;
   now?: () => Date;
   catchupMs?: number;
 }
